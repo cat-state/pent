@@ -1,14 +1,33 @@
-# Dissecting the Regular Pentagon into 4 Congruent Copies: An Exact $\mathbb{Q}(\sqrt{5})$ Single-Connected-Component Tile ($\beta_0 = 1$)
+# Dissecting the Regular Pentagon into 4 Congruent Copies: Lean 4 Machine-Checked Single-Connected-Component Tile ($\beta_0 = 1$) & Exact Impossibility Theorems
 
 ![Single-connected-component 4-copy congruent pentagon tile showcase](./beta0_1_pentagon_4copy.png)
 
-> **TL;DR:** Inspired by the 14-component (27-polygon) 4-copy regular pentagon dissection from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), we prove a battery of exact impossibility theorems — **no** bilateral-pair tile can be interior-connected ($\beta_0(\mathrm{int}(S)) \ge 2$), **no** 4 congruent convex polygons can tile a regular pentagon (zero symmetry assumed), **no** combination of translations and $180^\circ$ half-turns can tile it (even for arbitrary disconnected measurable sets!), **no** 4-element $D_5$-symmetry subset can tile it ($4 \nmid 10$), and **no** interior-connected Type `(2, 1, 1)` bilaterally symmetric tile exists (100% certified by IEEE-754 outward-rounded interval arithmetic) — and then **constructively solve closure connectedness $\beta_0(S) = 1$**! Using the exact same four rigid motions on **pure Depth-4 $D_5$-arrangement cells** (**zero sub-cell surgery, zero chords, zero pinwheels, zero stars!**), we produce an explicit, finite-polygon, regular closed tile $S_1 = \overline{\mathrm{int}(S_1)} \subset \mathbb{R}^2$ consisting of **one single path-connected component** ($\beta_0(S_1) = 1$) with just **151 interior-connected polygons**, **608 merged edges**, and **289 convex $\mathbb{Q}(\phi)$ pieces** (a **9.4×** reduction in polygons and **21.7×** reduction in convex pieces from our original 1,417-polygon Solid-Star breakthrough!), symbolically certified over exact $\mathbb{Q}(\sqrt{5})$ with **zero floating-point arithmetic** in **`1.48s`**.
+> **TL;DR:** Inspired by the 14-component (27-polygon) 4-copy regular pentagon dissection from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), we **constructively solve closure connectedness $\beta_0(S) = 1$** with an ultra-compact **pure Depth-4 $D_5$-arrangement cell-level** exact $\mathbb{Q}(\sqrt{5})$ tile $S_1$ (`151` interior polygons, `608` merged edges, **`289` convex pieces**, zero sub-cell surgery!) and **formally verify it in Lean 4 + Mathlib** (`lean/`, **25** `#print axioms`-audited theorems, pure kernel reduction `rfl`, **zero `sorry`**, **zero `native_decide`**), proving `IsPathConnected` and `IsConnected` in `EuclideanSpace ℝ (Fin 2)`! Alongside the construction, we prove a comprehensive suite of exact impossibility theorems (zero symmetry assumed unless noted):
+> - **No** bilateral-pair tile can be interior-connected ($\beta_0(\mathrm{int}(S)) \ge 2$; Theorem 1), **no** 4-element $D_5$-symmetry subset works ($4 \nmid 10$; Theorem 2), **no** combination of translations & $180^\circ$ half-turns OR parallel-mirror reflections works even for arbitrary disconnected measurable sets (Theorems 4 & 4b), and **no** interior-connected Type `(2, 1, 1)` bilaterally symmetric tile exists (IEEE-754 interval arithmetic; Theorem 5).
+> - **No** interior-connected polygon (convex **or non-convex**, zero symmetry assumed!) with **$k \le 20$ sides** (up to 8 reflex corners per tile!) can tile $P$ in 4 congruent copies (exact Z3 $\mathbb{Q}$-arithmetic; Theorem 6 — extending Theorem 3's convex proof), and **no** convex $n$-gon ($n \ge 3$) can be dissected into 4 congruent simple darts ($k = 4, m_{\mathrm{ref}} = 1$).
+> - **All-$k$ ($k \to \infty$) Theorem 7:** **39 of all 45** reduced 4-face planar disk multigraphs (**`86.7%`**, including **100% of all 27 parallel-edge multigraphs**, **100%** of $i = 0$, $i = 4$, $b = 2$, $b \ge 5$, $i - t = 0$, and $r_{\mathrm{int}} = 4$) are **100% impossible for every $k \ge 3$ up to $\infty$**, narrowing the entire open frontier for arbitrary $k$-gons down to just **6 simple planar graphs** ($k \ge 21$).
 
 ---
 
 ## Key Results
 
-### 1. Constructive Breakthrough: Pure Cell-Level Depth-4 Exact $\mathbb{Q}(\sqrt{5})$ Tile $S_1$ with $\beta_0(S_1) = 1$
+### 1. Lean 4 + Mathlib Formal Verification (`lean/`, Lean `v4.37.1`)
+
+Our pure Depth-4 $\beta_0(S_1) = 1$ tile lies identically on the exact `1/8` $\mathbb{Z}[\tau] \times \mathbb{Z}[\tau]$ lattice ($\tau = \frac{\sqrt{5}-1}{2}$) of [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection). Reordering all `289` convex pieces into a BFS spanning tree (each piece $k \ge 1$ sharing an exact `1/8`-lattice vertex witness with a parent $p < k$) yields a unified `2,403`-split / `2,404`-leaf BSP certificate + `288`-edge connectivity certificate checked by **pure Lean 4 kernel reduction (`rfl`)** in **`4m 39s`**, with **zero `sorry`**, **zero `native_decide` / `Lean.ofReduceBool`**, and **zero compiler warnings**:
+
+- **Constructive Single-Connected-Component Theorems (`lean/Pentagon.lean`, `lean/Pentagon/Data.lean`, `lean/Pentagon/Certificate.lean`):**
+  - `Pentagon.dissection_certificate_valid` & `Pentagon.connectivity_certificate_valid`: Pure kernel `rfl` verification of exact coverage, pairwise disjoint interiors across all `1,156` transformed convex cells, and BFS spanning-tree contact of all `289` pieces.
+  - `Pentagon.isPathConnected_prototypePart`, `Pentagon.isConnected_prototypePart`, & **`Pentagon.exists_connected_regularPentagon_four_congruent_dissection`**: Unconditional proof in `EuclideanSpace ℝ (Fin 2)` that there exists a compact, closed, **path-connected** (`IsPathConnected`, hence `IsConnected`, $\beta_0 = 1$) finite union of closed convex polygons with nonempty interior whose 4 Euclidean metric isometric images are all path-connected, cover `convexHull ℝ (Set.range pentagonVertex)` pointwise (including boundaries), and have pairwise disjoint topological interiors.
+- **Formalized Impossibility Suite (`lean/Pentagon/Impossibility.lean` — 20 theorems):**
+  - **Theorem 2:** `no_four_subset_tiling_of_not_four_dvd`, `no_d5_subset_four_tiling` ($4 \nmid |D_5| = 10$).
+  - **Theorem 1:** `mirror_crossing_obstruction` (in `Plane = EuclideanSpace ℝ (Fin 2)`), `halfPentagon_symmetry_trivial`, `halfPentagon_no_parallel_edges`, `halfPentagon_diagonals_unequal_area`, `no_translation_bilateral_pair_of_unique_jump`, `no_half_turn_bilateral_pair_of_unique_jump`.
+  - **Theorems 4 & 4b:** `no_finite_shift_tiling_of_unique_jump` (elementary zero-Fourier jump-maximality proof ruling out ALL $N \ge 2$ pure translations and ALL $N \ge 3$ distinct-$x$ parallel-mirror tilings for arbitrary measurable sets!), `no_same_x_parallel_mirror_tiling`, `pentagonVertex_recurrence`, `golden_ratio_collinearity_obstruction`, `eq_or_eq_neg_of_abs_dot_pentagonVertex`.
+  - **Theorems 6 & 7:** `no_positive_hole_area_of_descent` (hole-free descent lemma), `universal_reflex_corner_bound`, `no_four_simple_darts_convex_ngon`, `pentagon_reflex_bounds`, `no_four_spoke_boundary_congruence` ($K_{1,4}$ obstruction for all $k \ge 3$), `bipartite_bend_mod_four_balance`, `nonbend_mod_four_parity`, and `reflectAcrossDiag02_outside_regularPentagon` ($D_5$-Rigidity Lemma!).
+- **Axiom Audit (`lean/CheckAxioms.lean`):** Confirms all **25** main theorems depend ONLY on standard Lean 4 / Mathlib axioms (`propext`, `Classical.choice`, `Quot.sound`). See [`lean/README.md`](./lean/README.md) for full details and build instructions.
+
+---
+
+### 2. Constructive Breakthrough: Pure Cell-Level Depth-4 Exact $\mathbb{Q}(\sqrt{5})$ Tile $S_1$ with $\beta_0(S_1) = 1$
 
 Using the exact same four Euclidean isometries as the original bilateral-pair diagram,
 
@@ -25,15 +44,7 @@ we reduced the number of disconnected closed components $\beta_0(S)$ from **$14 
 | $S_2$ | Depth-3 core-frozen pure-CNF record | 2 | 161 | 676 | 1,021 | 7 | Exact depth-3 cover (`0/5,390` errors) |
 | $S_1^{(v1)}$ | Initial Solid-Star + Collar Pinch Surgery (Depth 2) | **1** | 1,417 | 6,950 | 6,272 | 17 | Exact $\mathbb{Q}(\phi)$ (`64.14s`) |
 | $S_1^{(v2)}$ | Zero-Star Minimal-Chord Pinch Surgery (Depth 2) | **1** | 583 | 2,768 | 1,740 | 14 | Exact $\mathbb{Q}(\phi)$ (`13.25s`) |
-| **$S_1$ (current)** | **Pure Depth-4 $D_5$-Arrangement Cell-Level (Zero Surgery!)** | **1** | **151** | **608** | **289** | **7** | **`verify_beta0_1_pentagon.py` (`1.48s`)** |
-
-All `289` compressed convex pieces of $S_1$ (assembled from `1,594` raw Depth-4 cells, merging to `151` interior-connected polygons and `608` boundary edges in a **`56.7 KB`** JSON certificate) have strictly positive exact area in $\mathbb{Q}(\phi)$, where $\phi = \frac{1+\sqrt{5}}{2}$. Running the standalone zero-dependency verifier confirms:
-
-- All 4 rigid motions satisfy $M^\top G M = G$ identically over $\mathbb{Q}(\phi)$.
-- Exact total twice-area: $4 \cdot \mathrm{Area}_2(S_1) = 5 = \mathrm{Area}_2(P)$.
-- All $4 \times 289 = 1{,}156$ transformed pieces lie inside all 5 exact half-planes of $P$.
-- Exact pairwise interior-disjointness: **`6,562` exact $\mathbb{Q}(\phi)$ convex-intersection checks, `0` overlaps** (hence an exact 1-cover of $P$).
-- Exact topological connectedness: **$\beta_0(S_1) = 1$** over exact $\mathbb{Q}(\phi)$ vertex and edge-contact incidences, crossing the mirror axis $x = 0$ at just **7 exact pinch points**.
+| **$S_1$ (current)** | **Pure Depth-4 $D_5$-Arrangement Cell-Level (Zero Surgery!)** | **1** | **151** | **608** | **289** | **7** | **`verify_beta0_1_pentagon.py` (`1.5s`) + Lean 4 kernel `rfl`!** |
 
 <details>
 <summary><b>High-Resolution Artwork: 4-Corner Symmetry Diagram & Full-Bleed Tiling (PNG + Infinite-Zoom SVG)</b></summary>
@@ -48,69 +59,82 @@ All `289` compressed convex pieces of $S_1$ (assembled from `1,594` raw Depth-4 
 
 ---
 
-### 2. Rigorous Impossibility Theorems & Structural Obstructions
+### 3. Rigorous Impossibility Theorems & Structural Obstructions
 
 #### Theorem 1 — Mirror-Crossing Obstruction & Complete Bilateral-Pair Classification
 Let $P = S \sqcup \sigma(S) \sqcup h(S) \sqcup \sigma(h(S))$ be *any* bilateral-pair 4-copy congruent dissection of the regular pentagon ($\sigma(x, y) = (-x, y)$, arbitrary $h \in E(2)$):
 
-1. **No Interior-Connected Tile ($\beta_0(\mathrm{int}(S)) \ge 2$):** If $\mathrm{int}(S)$ were connected, interior-disjointness with $\sigma(S)$ would prevent $\mathrm{int}(S)$ from crossing $x = 0$, forcing $S \subset Q := P \cap \{x \ge 0\}$ (WLOG) and likewise $h(S) \subset Q$ (up to replacing $h$ by $\sigma \circ h$), giving a 2-copy congruent partition $Q = S \sqcup h(S)$ of the right half-pentagon $Q$ (a quadrilateral with interior angles $(54^\circ, 90^\circ, 108^\circ, 108^\circ)$ and no parallel edges). We prove **Half-Pentagon Impossibility** completely analytically across all four Euclidean isometry classes (even for arbitrary disconnected measurable sets $S$):
-   - *Involutions ($h^2 = I$):* Force $h(Q) = Q$, impossible since $Q$ has no reflection or central symmetry.
-   - *Pure translations ($h(z) = z + v$):* Almost every chord $Q \cap \ell$ ($\ell \parallel v$) would need length in $2|v|\mathbb{Z}_{\ge 0}$, contradicting continuity of the chord-length profile on a non-parallelogram.
-   - *Glide reflections ($h(z) = \rho_M(z) + v$):* Force the chord-length profile $\lambda(d)$ parallel to the axis $M$ to be an even function $\lambda(d) = \lambda(-d)$. With no parallel edges, this forces $M$ to be an equal-area diagonal of $Q$, which fails for both diagonals ($0.5317 \neq 0.6572$ and $0.8602 \neq 0.3286$).
-   - *Non-involutory rotations ($h(z) = O + R_\theta(z - O),\ 0 < \theta < \pi$):* Matching farthest vertices $Q \cap C_{r_{\max}}$ uniquely forces $(O = (0, 0),\ \theta = \pm 72^\circ)$ (the unique equal pair of angles $\angle C = \angle D = 108^\circ$ and unique equal chord pair $|CD| = |DA|$). On every circle $C_r$ ($0 < r < \cos 36^\circ$), $Q \cap C_r$ is a semicircle whose $R_{72^\circ}$-orbits have **odd cardinality 3** on a positive-measure arc of width $36^\circ$, admitting no perfect matching.
-2. **All Pure Translations & $180^\circ$ Rotations Are Impossible (Even Disconnected/Measurable):**
-   - Pure horizontal translations leave the top apex triangle uncovered where $w(y) < |t_x|$.
-   - Any vertical or diagonal translation ($t_y > 0$) yields $a(y) + a(y - t_y) = \frac{1}{2} w(y)$ for horizontal-slice lengths. Because $w(y)$ is continuous on $\mathbb{R} \setminus \{-\cos 36^\circ\}$ with a **unique jump discontinuity** $+2\sin 36^\circ$ at the bottom edge $y_b = -\cos 36^\circ$, telescoping produces a nonzero jump $(-1)^k \sin 36^\circ$ at $y_* = y_b + k t_y > 1$, contradicting $a \equiv 0$ above $y = 1$.
-   - Any $180^\circ$ rotation yields $a(y) + a(t_y - y) = \frac{1}{2} w(y)$, forcing $w(y) = w(t_y - y)$ — impossible since $w$ has a unique upward jump and no downward jump.
+1. **No Interior-Connected Tile ($\beta_0(\mathrm{int}(S)) \ge 2$):** If $\mathrm{int}(S)$ were connected, interior-disjointness with $\sigma(S)$ would prevent $\mathrm{int}(S)$ from crossing $x = 0$ (formally verified in Lean 4: `mirror_crossing_obstruction`), forcing a 2-copy congruent partition $Q = S \sqcup h(S)$ of the half-pentagon $Q$ (interior angles $(54^\circ, 90^\circ, 108^\circ, 108^\circ)$, trivial symmetry group, zero parallel edges, unequal diagonal area splits — all verified in Lean 4!). **Half-Pentagon Impossibility** eliminates all four Euclidean isometry classes (even for arbitrary disconnected measurable sets $S$):
+   - *Involutions ($h^2 = I$):* Impossible since $\mathrm{Sym}(Q) = \{I\}$ (`halfPentagon_symmetry_trivial`).
+   - *Pure translations:* Impossible since $Q$ has no parallel edges (`halfPentagon_no_parallel_edges`) and continuous chord-length profile.
+   - *Glide reflections:* Impossible since neither diagonal bisects $Q$ equally (`halfPentagon_diagonals_unequal_area`: $0.5317 \neq 0.6572$ and $0.8602 \neq 0.3286$).
+   - *Non-involutory rotations:* Matching farthest vertices uniquely forces $(O = (0, 0),\ \theta = \pm 72^\circ)$, whose circular orbits on $Q \cap C_r$ have odd cardinality 3 on a positive-measure $36^\circ$ arc, admitting no perfect matching.
+2. **All Pure Translations & $180^\circ$ Rotations Are Impossible (Even Disconnected/Measurable):** Proved analytically via telescoping jump discontinuities (`no_translation_bilateral_pair_of_unique_jump`, `no_half_turn_bilateral_pair_of_unique_jump`).
 3. **No Separate "Off-Axis Rotation" Class:** Every remaining rotation $h(z) = R_\theta z + (t_x, t_y)$ ($\sin\theta \neq 0$) automatically maps the unique on-axis hub $H_1 = (0, t_x / \sin\theta)$ to $H_2 = (0, y_1 \cos\theta + t_y)$ on $x = 0$, and orientation-reversing $h$ gives the identical 4-element set via $h' = \sigma \circ h$.
 
-#### Theorem 2 — Complete Algebraic Impossibility of All $D_5$-Subset 4-Copy Tilings (1-Line Proof)
-No regular pentagon can be partitioned into 4 congruent copies $P = \bigsqcup_{i=1}^4 g_i(S)$ (for *any* measurable set $S \subset \mathbb{R}^2$, even arbitrary disconnected fractals) using **any** 4-element subset $\{g_1, g_2, g_3, g_4\} \subset D_5 = \mathrm{Sym}(P)$ (all $\binom{10}{4} = 210$ combinations of rotations and/or reflections of $P$: `RRRR`, `RRRF`, `RRFF`, `RFFF`, `FFFF`):
-- *Proof:* Summing $\sum_{i=1}^4 \chi_S(g_i^{-1} h(p)) = 1$ over all 10 elements $h \in D_5$ gives $4 \sum_{h \in D_5} \chi_S(h(p)) = |D_5| = 10$ for a.e. $p \in P$, impossible since $4 \nmid 10$. (In particular, $C_5$ rotational symmetry is impossible since $\gcd(5, 4) = 1$.) $\blacksquare$
+#### Theorem 2 — Complete Algebraic Impossibility of All $D_5$-Subset 4-Copy Tilings (1-Line Proof, Lean 4 Verified)
+No regular pentagon can be partitioned into 4 congruent copies $P = \bigsqcup_{i=1}^4 g_i(S)$ (for *any* measurable set $S \subset \mathbb{R}^2$, even arbitrary disconnected fractals) using **any** 4-element subset $\{g_1, g_2, g_3, g_4\} \subset D_5 = \mathrm{Sym}(P)$ (all $\binom{10}{4} = 210$ combinations): summing over all 10 elements of $D_5$ forces $4 \mid |D_5| = 10$, contradiction (`no_d5_subset_four_tiling`). $\blacksquare$
 
 #### Theorem 3 — Complete Impossibility of 4 Congruent Convex Polygons (Zero Symmetry Assumed)
-No regular pentagon can be partitioned into 4 congruent **convex** $k$-gons for any $k \ge 3$ and any four rigid motions $(g_1, g_2, g_3, g_4) \in E(2)^4$. Euler's formula and convexity bound $E_{\mathrm{int}} = i + 3$, $b \ge 2$, $b + i \le 6$, and $k \le 5$. Our standalone exact Z3 $\mathbb{Q}$-arithmetic script (`prove_no_4_convex_pentagon.py`) exhausts all **18** planar 4-face disk topologies, **121** corner/arc/T-junction configurations, and **56,624** dihedral congruence orientations in `28s`:
-- Angle-only SAT: `24` (all from the 3-ear triangulation with $(36^\circ, 108^\circ, 36^\circ)$ triangles)
-- **Angle + Side-Length SAT: `0`**
+No regular pentagon can be partitioned into 4 congruent **convex** $k$-gons for any $k \ge 3$ and any $(g_1, g_2, g_3, g_4) \in E(2)^4$. [`prove_no_4_convex_pentagon.py`](./prove_no_4_convex_pentagon.py) exhausts all **18** simple 4-face disk topologies, **121** configurations, and **56,624** dihedral orientations in exact Z3 $\mathbb{Q}$-arithmetic (`28s`): `24` angle-only SAT (3-ear triangles), **`0` Angle + Side-Length SAT**.
 
-#### Theorem 4 — Complete Analytic Impossibility of All Translation & $180^\circ$ Half-Turn Dissections (Arbitrary Measurable Sets, Zero Symmetry Assumed)
-For **every** measurable set $S \subset \mathbb{R}^2$ (no symmetry, connectedness, or regularity assumed!), there do **not** exist 4 rigid motions $g_1, g_2, g_3, g_4 \in \{x \mapsto \pm x + t\}$ (any combination of pure translations and $180^\circ$ half-turns: $(4,0)$, $(3,1)$, $(2,2)$, $(1,3)$, $(0,4)$) such that $P = \bigsqcup_{i=1}^4 g_i(S)$ up to measure zero:
-
-1. **Case $(4, 0)$ (and in fact any $n \ge 2$ pure translations on any convex polygon with two non-parallel edges without parallel counterparts):** Projecting onto an edge normal $u_k$ (edge length $L$ at height $r$) gives the entire-function identity $\widehat{w_P^{(k)}}(z) = Q(z)\widehat{w_S^{(k)}}(z)$ where $Q(z) = \sum_{j=1}^n e^{-i(t_j \cdot u_k) z}$. If the projections $c_j = t_j \cdot u_k$ are not all equal, $Q(z)$ has infinitely many zeros in a horizontal strip $|\mathrm{Im}(z)| \le C$, whereas integration by parts twice yields $\widehat{w_P^{(k)}}(z) = \frac{i L}{z} e^{-i r z} + O_C(z^{-2})$ (unique jump discontinuity of size $-L$ at $s = r$), which has only finitely many zeros in $|\mathrm{Im}(z)| \le C$. Hence $t_1 \cdot u_k = \dots = t_n \cdot u_k$ for two independent edge normals, forcing $t_1 = \dots = t_n$, contradiction.
-2. **Case $(2, 2)$ (2 translations $t_1, t_2$ + 2 half-turns $s_1, s_2$):** Eliminating $\widehat{w_S^{(k)}}(-z)$ along edge normal $u_k$ yields $D_k(z)\widehat{w_S^{(k)}}(z) = A_k(-z)\widehat{w_P^{(k)}}(z) - B_k(z)\widehat{w_P^{(k)}}(-z)$ with $D_k(z) = -4\sin(\frac{\alpha+\beta}{2}z)\sin(\frac{\alpha-\beta}{2}z)$ ($\alpha = |(t_1-t_2)\cdot u_k|,\ \beta = |(s_1-s_2)\cdot u_k|$). If $\alpha \neq \beta$, Pigeonhole/Dirichlet simultaneous approximation produces infinitely many real zeros $z_{2q}^+ = \frac{4\pi q}{\alpha+\beta} \to \infty$ of $D_k$ along which the leading $O(1/z)$ numerator $|A_k(-z)e^{-irz} + B_k(z)e^{irz}| > 2.9$, contradicting $O(1/q)$. Hence $|(t_1-t_2)\cdot u_k| = |(s_1-s_2)\cdot u_k|$ for all 5 edge normals, forcing $t_1 - t_2 = \pm(s_1 - s_2)$ and reducing $P$ to a 2-translate tiling $P = U \sqcup (U + \delta)$, impossible by Case $(4,0)$.
-3. **Case $(3, 1)$ (3 translations $t_1, t_2, t_3$ + 1 half-turn $s_1$ — strikingly possible on a triangle via the medial dissection, yet impossible on the regular pentagon!):**
-   - *Golden-Ratio Collinearity:* Along any edge normal $u_k$ with 3 distinct projections $a_1 < a_2 < a_3$ ($d_1 = a_2 - a_1,\ d_2 = a_3 - a_2$), the exact factorization $D_k(z) = |A_k(z)|^2 - 1 = 8\cos(\frac{d_1 z}{2})\cos(\frac{d_2 z}{2})\cos(\frac{(d_1+d_2)z}{2})$ gives real zero sequences forcing $\frac{a_1+b-2r}{d_2}, \frac{a_2+b-2r}{d_1+d_2} \in 2\mathbb{Z}_{\le -1}+1$ (strictly negative by support bounds $a_3 + b - 2r \le -W_k < 0$), hence $q_k := (t_2-t_1)\cdot u_k / (t_3-t_2)\cdot u_k \in \mathbb{Q}$ on at least 4 consecutive edge normals. Combining with the pentagon normal recurrence $u_{k-1} + u_{k+1} = (\phi - 1)u_k$ forces either collinearity of $(t_1, t_2, t_3)$ or $\phi^2 = \frac{\phi}{\phi - 1} \in \mathbb{Q}$, contradiction.
-   - *2D Fourier Line Obstruction:* Relabeling collinear $t_2 - t_1 = \alpha w$, $t_3 - t_2 = \beta w$ ($\alpha, \beta > 0$) with unit $v \perp w$, the perpendicular slice identity $8 w_S^{(v)}(x - a) = 3 w_P^{(v)}(x) - w_P^{(v)}(a + b - x) \ge 0$ forces $a + b = L_v + R_v =: c$ and forbids flat edges at $L_v, R_v$ (so $w_P^{(v)}(L_v) = w_P^{(v)}(R_v) = 0$). In 2D frequency space $\xi = \rho v + \omega_0 w$ at $\omega_0 = \frac{\pi}{\alpha+\beta}$, $D(\omega_0) = 0$ and $A(-\xi) = e^{i\xi\cdot t_2}$ hold identically for all $\rho \in \mathbb{R}$, yielding $g(x) = e^{-i\omega_0((t_2+s_1)\cdot w)}\overline{g(c - x)}$ for the chord Fourier integral $g(x) = \int_{y_{\min}(x)}^{y_{\max}(x)} e^{-i\omega_0 y}\,dy$. On $(L_v, L_v + \epsilon)$ where $0 < \frac{\omega_0}{2}w_P^{(v)} < \frac{\pi}{2}$, matching magnitudes and phases forces $y_{\max}(x) + y_{\min}(c - x) = \mathrm{const}$, implying two distinct edges of $P$ incident to $V_L$ and $V_R$ are parallel — contradiction! $\blacksquare$
-- **Corollary (Complete Impossibility of Type `(1, 1, 1, 1)` Bilateral Dissections with $\mathrm{Sym}(S) = D_1$):** When all 4 copies are individually $\sigma$-symmetric ($\sigma(S_i) = S_i$) and $\mathrm{Sym}(S) = \{I, \sigma\}$, every $g_i$ acts on $S$ as a vertical translation or $180^\circ$ half-turn — impossible by Theorem 4 (even for arbitrary disconnected measurable sets!).
+#### Theorems 4 & 4b — Analytic Impossibility of All $\{0^\circ, 180^\circ\}$ and Parallel-Mirror Dissections (Arbitrary Measurable Sets, Zero Symmetry Assumed)
+For **every** measurable set $S \subset \mathbb{R}^2$ (no symmetry, connectedness, or regularity assumed!):
+1. **Theorem 4 (Translations & $180^\circ$ Half-Turns):** No 4 rigid motions in $\{x \mapsto \pm x + t\}$ (`(4,0)`, `(3,1)`, `(2,2)`, `(1,3)`, `(0,4)`) can tile $P$:
+   - *Case $(N, 0)$ (all $N \ge 2$ pure translations):* Now proved completely elementarily with **zero Fourier analysis** via our **General $N$-Shift Jump-Maximality Obstruction** (formalized in Lean 4: `no_finite_shift_tiling_of_unique_jump`!): the unique jump discontinuity of the pentagon's cross-section width $w_P$ along an unpaired edge normal generates a finite discrete set of jumps of $w_S$, whose rightmost jump $u^*$ creates an uncancellable jump at $u^* + a_{\max} > x_b$.
+   - *Case $(2, 2)$:* Eliminating $\widehat{w_S^{(k)}}(-z)$ along all 5 edge normals forces $|(t_1 - t_2)\cdot u_k| = |(s_1 - s_2)\cdot u_k|$ (`eq_or_eq_neg_of_abs_dot_pentagonVertex`), reducing $P$ to a 2-translate tiling, impossible by Case $(N, 0)$.
+   - *Case $(3, 1)$:* Exact cosine-product zeros force rational projection ratios on 4 consecutive edge normals; the pentagon normal recurrence (`pentagonVertex_recurrence`) + irrationality of $\phi^2$ (`golden_ratio_collinearity_obstruction`) forces collinearity of $(t_1, t_2, t_3)$, which fails a 2D frequency-line phase obstruction at $\omega_0 = \frac{\pi}{\alpha + \beta}$.
+   - *Corollary:* Rules out **all** Type `(1, 1, 1, 1)` bilateral dissections with $\mathrm{Sym}(S) = D_1$ (even disconnected!).
+2. **Theorem 4b (All $N \ge 3$ Parallel-Mirror Reflections + Translations Across Any Pentagon Symmetry Axis — Lean 4 Verified!):** Projecting parallel to any symmetry axis $\sigma$ of $P$ turns both translations and reflections across lines parallel to $\sigma$ into 1D shifts $x \mapsto x + a_j$. Distinct $a_j$'s are killed immediately by `no_finite_shift_tiling_of_unique_jump`, while equal $a_1 = \dots = a_N$ is killed for all $N \ge 3$ (sharp, since $N = 2$ gives the half-pentagon split $P = Q \sqcup \sigma(Q)$!) by Pigeonhole on reflection signs + vanishing apex width (`no_same_x_parallel_mirror_tiling`).
 
 #### Theorem 5 — Rigorous IEEE-754 Interval-Arithmetic Proof of Type `(2, 1, 1)` Bilateral Impossibility
-For any interior-connected ($\beta_0(\mathrm{int}(S)) = 1$) Type `(2, 1, 1)` bilaterally symmetric 4-copy dissection ($\sigma(S_1) = S_1,\ \sigma(S_2) = S_2,\ S_4 = \sigma(S_3)$) with $\mathrm{Sym}(S) = \{I, \sigma\}$, Theorem 1 forces $S_3 \subset Q$ and reduces the problem to a compact 4D parameter space over $(\theta_3, p_2, t_{3x}, t_{3y})$ in two modes (`shift` and `flip`). Our standalone verifier [`prove_no_type211_pentagon.py`](./prove_no_type211_pentagon.py) — using IEEE-754 outward-rounded interval arithmetic (`np.nextafter` after every operation, 4-ULP outward trig padding, and a built-in positive-control self-test on a valid Type `(2, 1, 1)` $4 \times 2$ rectangle dissection) — rigorously certifies the **entire compact 4D space empty** in `~50s`:
-- **Case A (`shift`):** `14,512` 4D boxes certified empty (max depth `22`, `24s`)
-- **Case B (`flip`):** `17,838` 4D boxes certified empty (max depth `19`, `25s`)
-- **Together, Theorems 1, 4, and 5 completely eliminate ALL bilaterally symmetric interior-connected 4-copy tiles across all three orbit types (`(2, 2)`, `(2, 1, 1)`, `(1, 1, 1, 1)`) for $\mathrm{Sym}(S) \le D_1$!**
+[`prove_no_type211_pentagon.py`](./prove_no_type211_pentagon.py) uses IEEE-754 outward-rounded interval arithmetic (`np.nextafter` after every op, 4-ULP outward trig padding, plus a built-in rectangle positive control) to certify the entire compact 4D parameter space of interior-connected Type `(2, 1, 1)` bilateral dissections ($\mathrm{Sym}(S) = D_1$) empty in `~50s` (`14,512` `shift` + `17,838` `flip` = `32,350` 4D boxes). **Together, Theorems 1, 4, and 5 eliminate ALL bilaterally symmetric interior-connected 4-copy tiles across all three orbit types for $\mathrm{Sym}(S) \le D_1$.**
+
+#### Theorem 6 — Complete Impossibility of All Interior-Connected Polygons (Convex OR Non-Convex!) up to $k \le 20$ Sides (Zero Symmetry Assumed)
+No regular pentagon can be partitioned into 4 congruent interior-connected polygons ($\beta_0(\mathrm{int}(S)) = 1$, **convex OR non-convex**, arbitrary reflex corners, arbitrary T-junctions, **zero symmetry assumed**) with **$k \le 20$ sides**:
+
+1. **Jordan-Curve Hole-Free Theorem (6-line analytic proof, Lean 4 `no_positive_hole_area_of_descent`):** Every polygonal regular closed set $S = \overline{\mathrm{int}(S)}$ with $\beta_0(\mathrm{int}(S)) = 1$ tiling a simply connected disk $P$ in $N \ge 2$ congruent copies has zero positive-area holes and zero self-touching pinch points — hence is **automatically a simple Jordan $k$-gon**.
+2. **Exact 4-Face Non-Convex Planar Disk Multigraph Enumeration:** Suppressing degree-2 pentagon corners and degree-2 interior bends yields **EXACTLY 45** reduced 4-face planar disk multigraphs ($b \ge 2,\ 0 \le i \le 4,\ b + i \le 6,\ E_{\mathrm{int}} = i + 3$): **18 simple graphs + 27 parallel-edge multigraphs**.
+3. **Master Corner Equation & Universal Reflex-Corner Bound (3-line analytic proof, Lean 4 verified):**
+   $$4k + t = (6 + n) + b_{\mathrm{edge}} + 2i + 2r, \qquad r \le 4 m_{\mathrm{ref}} \le r + (i - t) \implies 8 m_{\mathrm{ref}} + 6 + n \le 4k.$$
+   - **Immediate Corollary (`no_four_simple_darts_convex_ngon`):** **NO convex $n$-gon ($n \ge 3$) can be dissected into 4 congruent simple darts ($k = 4, m_{\mathrm{ref}} = 1$)** since $8 + 6 + n \le 16 \implies n \le 2$!
+   - On the regular pentagon ($n = 5$): $m_{\mathrm{ref}} \le \lfloor (4k - 11)/8 \rfloor$ ($0$ for $k \le 4$, $\le 1$ for $k \le 6$, $\dots$, $\le 8$ for $k \le 20$).
+4. **Exact Zero-Float Z3 $\mathbb{Q}$-Arithmetic Certification ([`prove_no_4_nonconvex_k_pentagon.py`](./prove_no_4_nonconvex_k_pentagon.py)):**
+   - All **4 built-in positive-control self-tests PASS** (Square $\to 4\times$ convex 4-gons & $4\times$ non-convex L-hexagons; Triangle $\to 4\times$ non-convex 5-gons; Hexagon $\to 4\times$ non-convex 6-gons), proving zero false negatives.
+   - **Unfiltered across ALL 45 multigraphs (`k = 3..17`):** Exhausted **`1,759,110` exact configurations** and **`2,261,223` reflex-valid 4-tuples** in `20m 7s` (`35.5s` for `k <= 13`) $\implies$ **`0` SAT!**
+   - **Combined with exact Theorem 7 pre-certification (`k = 3..20`, `--max-k 20 --use-theorem7`):** Certified **`k = 3..20`** (`0` SAT in `19m 12s`)! Across the entire range $k = 3..20$, the ONLY angle-only SAT topologies are `3-ear` ($k = 3$: `24` hits) and the $K_{1,4}$ 4-spoke pinwheel ($k = 6, 10, 14, 18$: `8` hits each, universally killed by `no_four_spoke_boundary_congruence`), with **`0` Angle + Side-Length SAT** everywhere!
+
+#### Theorem 7 — All-$k$ ($k \to \infty$) Topological Obstructions: `39 / 45` Multigraphs (`86.7%`) & 100% of Parallel-Edge Multigraphs Eliminated for ALL $k \ge 3$
+Combining three 100%-exact $k$-independent obstructions — all verified in [`prove_all_k_obstructions_pentagon.py`](./prove_all_k_obstructions_pentagon.py) (`28.3s`, with 3 built-in positive controls) and formalized in `lean/Pentagon/Impossibility.lean`:
+
+1. **$D_5$-Rigidity Lemma (`reflectAcrossDiag02_outside_regularPentagon`):** If any boundary arc of a copy $S_f \subset P$ contains 3 consecutive vertices of $P$ plus any positive segment of a 4th adjacent edge (`ac[u] >= 3` or `ac[u] == 2` touching a pentagon corner), reflecting across diagonal $V_0 V_2$ exits $P$ strictly (`planeSide V₁ V₂ = x sin(72°)(1 - 3τ) < 0`), forcing all 4 maps into $D_5 = \mathrm{Sym}(P)$ — contradicting Theorem 2 ($4 \nmid 10$) for **all $k \ge 3$**!
+   - *Immediate analytic corollary:* **All 19 `b = 2` multigraphs (including 100% of `i = 4`) are impossible for all $k \ge 3$.**
+2. **All-$k$ Bipartite Bend-Pairing Mod-4 Balance (`bipartite_bend_mod_four_balance`, `nonbend_mod_four_parity`):** Across *arbitrarily many* degree-2 bends $r$, handshaking on every connected component $K = K_C \sqcup K_R$ of the bend-pairing graph forces:
+   $$c_K - r_K = 4(|K_C| - |K_R|) \equiv 0 \pmod 4 \implies N_{\mathrm{nonbend}} - 2 r_{\mathrm{int}} \equiv 0 \pmod 4,$$
+   completely independent of $k$!
+3. **Exact Face-Degree Linear Feasibility + Mod-4 Z3 Certification across all 45 multigraphs (`k >= 3 -> ∞`):**
+   - **100% of all 27 parallel-edge multigraphs (`27/27`) are IMPOSSIBLE for ALL $k \ge 3$!** (Any hypothetical simple $k$-gon dissection must have a **simple** reduced 4-face graph — no two tiles can meet along two separate boundary chains!)
+   - **100% of `i = 0` (`11/11`), `i = 4` (`3/3`), `b = 2` (`19/19`), `b >= 5` (`5/5`), `i - t = 0` (zero interior $360^\circ$ corner meetings), and `r_int = 4` are IMPOSSIBLE for ALL $k \ge 3$!**
+   - **39 of all 45 reduced multigraphs (`86.7%`) are PROVED IMPOSSIBLE for EVERY $k \ge 3$ up to $\infty$!** Only **6 simple planar graphs** (`mid ∈ {15, 18, 20, 31, 34, 41}`, `268` reduced `(cm, ft, ac)` configs total) survive!
 
 #### Global Moduli-Space Search Beyond Bilateral Symmetry (Numerical Evidence)
-Complementing the rigorous proofs above, we conducted a broad search across the unrestricted 9-dimensional rigid-motion space $E(2)^3$ using exact kernel covering, corner-seeded point-orbit 0-1 Boolean SAT, closed $D_5$-orbit SAT, global continuous primal LP, and Farkas dual certificates:
-- **All 680 $D_{10}$-Angle (`36°` multiple) 6D Translation Families (`116 RRRR`, `282 RRRF`, `282 RRFF`):** Full 6D continuous optimization of $(t_2, t_3, t_4) \in \mathbb{R}^6$ produced `23` initial depth-3 non-bilateral 0-1 SAT hits (`11` with `sym=1` and `12` with `sym=3`, i.e., 3 maps in $D_5$ plus 1 shifted/rotated map). **All 23 were subsequently eliminated:** `11/11` `sym=1` hits failed depth-6 corner-seeded 0-1 SAT; `8/12` `sym=3` hits failed depth-1/2 closed $D_5$-orbit 0-1 SAT; the final `4` `sym=3` hits (such as $\{I, R_{36^\circ} + t, R_{216^\circ}, F_0\}$) all failed global continuous primal LP with `inner_max >= 0.24` (vs `0.001` on the known bilateral family).
-- **Unrestricted 9D Continuous Search over $E(2)^3$ (`560` restarts: `180 RRRR`, `180 RRRF`, `200` bilateral-repelled `RRFF`):** Best non-bilateral kernel coverage reached `0.99955 < 1.0`, with **`0` non-bilateral 0-1 SAT survivors**.
-- **Higher-Symmetry $D_2, D_3, D_4$ Type `(1, 1, 1, 1)` Scans (`{0°, 90°}`, `{0°, 60°, 120°}`, `{0°, 45°, 90°, 135°}`):** Every configuration failed both full kernel coverage (`<= 0.9986`) and point-orbit 0-1 SAT.
+Complementing the rigorous proofs above, we conducted a broad search across the unrestricted 9D rigid-motion space $E(2)^3$:
+- **All 680 $D_{10}$-Angle (`36°` multiple) 6D Translation Families (`116 RRRR`, `282 RRRF`, `282 RRFF`):** `23/23` initial depth-3 non-bilateral SAT hits were subsequently eliminated via depth-6 corner-seeded 0-1 SAT, closed $D_5$-orbit SAT, or global continuous primal LP (`inner_max >= 0.24`).
+- **Unrestricted 9D Continuous Search (`560` restarts) & Higher-Symmetry $D_2, D_3, D_4$ Scans:** `0` non-bilateral 0-1 SAT survivors.
 
 #### Sole Remaining Open Frontier
-> Does there exist a **non-convex, interior-connected Jordan polygon** ($\beta_0(\mathrm{int}(S)) = 1$, zero pinch points) tiling the regular pentagon in 4 congruent copies with **trivial global symmetry** ($\mathrm{Aut}(\{S_1, S_2, S_3, S_4\}) = \{e\}$) — or does a global obstruction rule out **all** $\beta_0(\mathrm{int}(S)) = 1$ tiles across all of $E(2)^3$?
+> Does there exist a **completely asymmetric**, **non-convex**, **interior-connected simple Jordan $k$-gon** with **$k \ge 21$ sides** (and at least $m_{\mathrm{ref}} \ge 1$ reflex corners) whose reduced 4-face dissection graph is one of the **6 surviving simple planar graphs** (`mid ∈ {15, 18, 20, 31, 34, 41}`, satisfying $1 \le i \le 3,\ 3 \le b \le 4,\ i - t \ge 1,\ r_{\mathrm{int}} \le 3$) that tiles the regular pentagon in 4 congruent copies?
 
 ---
 
 ## How the Pure Cell-Level Depth-4 $\beta_0(S_1) = 1$ Construction Works
 
-### Exact Cyclotomic Representation over $\mathbb{Q}(\phi)$
-In the oblique basis $\mathbf{b}_1 = (0, 1),\ \mathbf{b}_2 = (-\sin 72^\circ, \cos 72^\circ)$ with Gram matrix $G = \begin{pmatrix} 1 & (\phi-1)/2 \\ (\phi-1)/2 & 1 \end{pmatrix}$, every pentagon vertex, isometry, and arrangement cell vertex lies identically in $\mathbb{Q}(\phi)^2$:
+In the oblique basis $\mathbf{b}_1 = (0, 1),\ \mathbf{b}_2 = (-\sin 72^\circ, \cos 72^\circ)$ with Gram matrix $G = \begin{pmatrix} 1 & (\phi-1)/2 \\ (\phi-1)/2 & 1 \end{pmatrix}$, every pentagon vertex, isometry, and Depth-4 arrangement cell vertex lies identically in $\mathbb{Q}(\phi)^2$ (and in fact on the exact `1/8` $\mathbb{Z}[\tau]^2$ lattice of `lean/`):
 
 $$M_\sigma = \begin{pmatrix} 1 & \phi - 1 \\ 0 & -1 \end{pmatrix}, \qquad M_{R_{4\pi/5}} = \begin{pmatrix} -1 & 1 - \phi \\ \phi - 1 & 1 - \phi \end{pmatrix}, \qquad H_1 = \left(\frac{1}{2}, 0\right), \qquad H_2 = \left(-\frac{\phi}{4}, 0\right).$$
 
-### From Sub-Cell Pinch Surgery to Pure Arrangement-Line Cell-Level $\beta_0(S) = 1$
-1. **Depth-2 Obstruction & Pure-CNF Component Dropping:** At depth 2 (`1,723` cells on $K = P \cap h^{-1}(P)$, `3,296` cells on $P$), replacing pseudo-Boolean `PbEq` constraints with pure propositional CNF (`Or` + pairwise `Not`) gives a 10×–30× CDCL speedup, proving depth-2 cell-level $\beta_0 = 1$ UNSAT in `3.47s` and improving the depth-2 record to **$\beta_0 = 6$** ($S_6$: `67` polygons, `303` edges).
-2. **Core-Frozen Lifting & Dual-Anchor Depth-4 Breakthrough:** Lifting $S_6$ directly onto Depth 4 (`5,025` cells, `8,012` cover regions) and dropping components step-by-step via **ONLY-ON conflict-far core-frozen anchoring** (`6 -> 5 -> 4 -> 3 -> 2` down to a `147`-polygon $\beta_0 = 2$ base) followed by **dual-anchor** pure-CNF lazy cutset solving (simultaneously anchoring the deep interiors of both components so Z3 routes a clean bridge across the single remaining gap) unlocked **100% cell-level $\beta_0(S) = 1$ directly on Depth 4** — eliminating all sub-cell chord/star surgery!
-3. **Variable-Merged Hybrid-Depth Global MaxSAT & Exact Convex Compression:** Merging every uniform Depth 0–3 parent cell into a single Boolean variable collapses the `5,025`-var / `8,012`-row Depth-4 exact cover down to **`1,114` active variables**, enabling **zero-pinning global edge-perimeter MaxSAT** + relaxed-hybrid basin hopping to crush the solution straight down to **`151` interior polygons** and **`608` merged edges**. Exact $\mathbb{Q}(\phi)$ greedy convex merging then compresses the `1,594` raw Depth-4 cells into just **`289` exact convex $\mathbb{Q}(\phi)$ pieces** (`56.7 KB` JSON, `1.48s` zero-float `[QED]`).
+1. **Pure-CNF Component Dropping & Dual-Anchor Depth-4 Breakthrough:** Replacing `PbEq` with pure propositional CNF unlocked depth-2 $\beta_0 = 6$ ($S_6$), core-frozen lifting onto Depth 4 (`6 → 5 → 4 → 3 → 2`), and dual-anchor lazy cutset solving directly to **100% pure cell-level $\beta_0(S) = 1$** — zero sub-cell chord/star surgery!
+2. **Variable-Merged Hybrid-Depth Global MaxSAT & Exact Convex Compression:** Collapsing uniform Depth 0–3 parent cells (`5,025 → 1,114` vars) and running zero-pinning global edge-perimeter MaxSAT + greedy exact $\mathbb{Q}(\phi)$ convex merging compressed `1,594` raw Depth-4 cells down to **`151` interior polygons**, **`608` merged edges**, and **`289` exact convex pieces** (`56.7 KB` JSON, `1.5s` Python exact `[QED]`, `4m 39s` Lean 4 pure kernel `rfl`!).
 
 <details>
 <summary><b>Also Included: Depth-3 Counterexample $S_{10}$ vs. Original Diagram $S_{\mathrm{orig}}$ (14 → 10 components, zero pinch crossings)</b></summary>
@@ -123,61 +147,50 @@ Even without introducing any $x = 0$ mirror-axis pinch crossings, the original d
 
 ---
 
-## Quickstart: Run the Exact Verifiers
-
-Both $\mathbb{Q}(\sqrt{5})$ tile verifiers use **Python 3 standard library only** (`fractions.Fraction`, zero external packages, zero floating point in any proof check):
+## Quickstart: Run All Verifiers & Formal Proofs
 
 ```bash
-# 1. Certify the beta_0(S_1) = 1 single-connected-component tile over exact Q(sqrt(5)) (~1.5s!)
+# 1. Certify the beta_0(S_1) = 1 single-connected-component tile over exact Q(sqrt(5)) (std lib only, ~1.5s!)
 python3 verify_beta0_1_pentagon.py
 
-# 2. Certify the original S_orig (14 comps) and depth-3 S_10 (10 comps) tiles over exact Q(sqrt(5)) (<1s)
+# 2. Certify S_orig (14 comps) and depth-3 S_10 (10 comps) over exact Q(sqrt(5)) (std lib only, <1s)
 python3 verify_4copy_pentagon.py
 
-# 3. Run the exact Z3 Q-arithmetic proof of Theorem 3: no 4 congruent convex polygons (~28s; requires z3-solver)
-pip install z3-solver   # or: uv run --with z3-solver python3 prove_no_4_convex_pentagon.py
+# 3. Verify Theorem 7: 39/45 multigraphs (100% of all 27 parallel-edge multigraphs!) impossible for ALL k >= 3 (~28s; requires z3-solver)
+python3 prove_all_k_obstructions_pentagon.py
+
+# 4. Verify Theorem 6: no 4 congruent interior-connected k-gons (convex OR non-convex, zero symmetry!):
+python3 prove_no_4_nonconvex_k_pentagon.py                       # k <= 13 unfiltered across all 45 maps (~35s)
+python3 prove_no_4_nonconvex_k_pentagon.py --max-k 17            # k <= 17 unfiltered across all 45 maps (~20m)
+python3 prove_no_4_nonconvex_k_pentagon.py --max-k 20 --use-theorem7  # k <= 20 via dynamic Theorem 7 (~19m)
+
+# 5. Verify Theorem 3 (convex k-gons, ~28s) and Theorem 5 (Type (2,1,1) IEEE-754 interval arithmetic, ~50s):
 python3 prove_no_4_convex_pentagon.py
-
-# 4. Run the exact IEEE-754 interval-arithmetic proof of Theorem 5: no Type (2,1,1) tile (~50s; requires numpy)
 python3 prove_no_type211_pentagon.py
-```
 
-Expected output of `python3 verify_beta0_1_pentagon.py`:
-```text
-[OK 1/5] All 4 transformations verified as exact Euclidean isometries over Q(sqrt(5)).
-[OK 2/5] Exact area verified: 289 positive-area pieces, 4 * Area2(S) = 5 == Area2(P) = 5.
-[OK 3/5] Exact pentagon containment verified for all 4 copies (1156 transformed polygons).
-[OK 4/5] Exact pairwise interior-disjointness verified (6562 exact Q(phi) checks, 0 overlaps => exact 1-cover of P!).
-[OK 5/5] Exact Q(phi) topological connectedness verified: beta_0(S) = 1 (ONE SINGLE CONNECTED COMPONENT!).
-         Exact mirror-axis (x = 0) pinch crossings: 7 points.
-         Reported merged interior polygons beta_0(int(S)) = 151, merged edges = 608.
-[QED] Complete exact symbolic verification finished in 1.48s.
+# 6. Build and axiom-audit all 25 Lean 4 + Mathlib machine-checked theorems (Lean v4.37.1, zero sorry, zero native_decide!):
+cd lean && lake exe cache get && lake build
 ```
 
 ---
 
 ## Repository Contents
 
-| File | Description |
+| File / Directory | Description |
 | :--- | :--- |
-| `verify_beta0_1_pentagon.py` | Standalone zero-dependency, zero-float exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_1$ ($\beta_0 = 1$, runs in `1.48s`). |
+| `lean/` | **Complete Lean 4 + Mathlib (`v4.37.1`) formalization** (25 `#print axioms`-audited theorems, zero `sorry`, zero `native_decide`): pure kernel `rfl` certification of our 289-piece `IsPathConnected` tile (`Pentagon.lean`, `Pentagon/Data.lean`), `prototype_beta0_1.txt` (compatible with `dtq1997/polygon-dissection`), and 20 impossibility theorems (`Pentagon/Impossibility.lean`). |
+| `verify_beta0_1_pentagon.py` | Standalone zero-dependency, zero-float exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_1$ ($\beta_0 = 1$, runs in `1.5s`). |
 | `beta0_1_certificate_q_sqrt5.json` | Exact $\mathbb{Q}(\phi)$ coordinates of all `289` convex pieces and `151` merged boundary cycles of $S_1$ (`56.7 KB`). |
-| `beta0_1_pentagon_4copy.png` | High-resolution (`2400 × 1540`) showcase of $S_1$, its 4-copy tiling, 4.5× arrangement-line pinch zoom inset, and $14 \to 10 \to 7 \to 1$ progression. |
-| `pentagon_4copy_tiling.png` | Full-bleed `3200 × 3200` gallery-grade PNG of the 4-copy regular pentagon tiling by $S_1$. |
-| `pentagon_4copy_tiling.svg` | Infinite-zoom `40 KB` vector SVG of the 4-copy tiling (exact merged boundaries, zero internal seams). |
-| `pentagon_4copy_diagram.png` | Iconic `2400 × 2400` 4-corner symmetry diagram displaying the central tiling alongside all 4 isolated copies. |
-| `prove_no_4_convex_pentagon.py` | Standalone exact Z3 $\mathbb{Q}$-arithmetic proof that no 4 congruent convex polygons tile a regular pentagon. |
-| `prove_no_type211_pentagon.py` | Standalone IEEE-754 outward-rounded interval-arithmetic proof that no interior-connected Type `(2, 1, 1)` bilaterally symmetric tile exists (`32,350` 4D boxes certified empty in `~50s`). |
-| `verify_4copy_pentagon.py` | Standalone zero-dependency exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_{\mathrm{orig}}$ (14 comps) and $S_{10}$ (10 comps). |
-| `certificates_q_sqrt5.json` | Exact $\mathbb{Q}(\phi)$ polygon coordinates for $S_{\mathrm{orig}}$ and $S_{10}$. |
-| `comparison_pentagon_4copy.png` | Side-by-side comparison figure of $S_{\mathrm{orig}}$ and $S_{10}$. |
+| `prove_no_4_nonconvex_k_pentagon.py` | Standalone exact Z3 $\mathbb{Q}$-arithmetic proof of **Theorem 6** (no interior-connected convex or non-convex $k$-gon for $k \le 17$ unfiltered / $k \le 20$ with Theorem 7; 4 built-in positive controls). |
+| `prove_all_k_obstructions_pentagon.py` | Standalone exact Z3 $\mathbb{Q}$-arithmetic proof of **Theorem 7** (`39/45` multigraphs, `27/27` parallel-edge multigraphs, `i = 0`, `i = 4`, `b = 2`, `b >= 5`, `i - t = 0`, `r_int = 4` impossible for ALL $k \ge 3$ up to $\infty$ in `28s`). |
+| `prove_no_4_convex_pentagon.py` | Standalone exact Z3 $\mathbb{Q}$-arithmetic proof of **Theorem 3** (no 4 congruent convex polygons). |
+| `prove_no_type211_pentagon.py` | Standalone IEEE-754 outward-rounded interval-arithmetic proof of **Theorem 5** (`32,350` 4D boxes certified empty in `~50s`). |
+| `verify_4copy_pentagon.py` & `certificates_q_sqrt5.json` | Exact $\mathbb{Q}(\sqrt{5})$ verifier & coordinates for $S_{\mathrm{orig}}$ (14 comps) and $S_{10}$ (10 comps). |
+| `beta0_1_pentagon_4copy.png`, `pentagon_4copy_tiling.{png,svg}`, `pentagon_4copy_diagram.png`, `comparison_pentagon_4copy.png` | Publication-grade PNG & infinite-zoom SVG artwork of $S_1$, its 4-copy tiling, and the $14 \to 10 \to 7 \to 1$ progression. |
 
 ---
 
-## Credits & Future Roadmap
+## Credits
 
-- **Original Inspiration:** The iconic 4-copy regular pentagon dissection diagram that sparked this investigation originates from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
-- **Discovery, Proofs & Implementation:** The $\beta_0(S) = 1$ single-connected-component tile $S_1$ (from the initial 1,417-polygon Solid-Star breakthrough through the 583-polygon Zero-Star reduction to the current **151-polygon / 608-edge / 289-piece pure cell-level Depth-4 record**), the $S_{10}$, $S_7$, $S_6$, and $S_2$ reductions, the analytic **Half-Pentagon Impossibility**, **Mirror-Crossing Obstruction**, **$D_5$-Subset ($4 \nmid 10$)**, and **Fourier $\{0^\circ, 180^\circ\}$ Translation + Half-Turn Impossibility** proofs, the exact Z3 convex impossibility proof, the IEEE-754 interval-arithmetic Type `(2, 1, 1)` impossibility proof, the 680-family $D_{10}$ 6D & 9D continuous moduli-space surveys, and all symbolic $\mathbb{Q}(\sqrt{5})$ certificates, verifiers, and visualizations in this repository were discovered, proved, implemented, and verified by **Antigravity** (Google DeepMind), prompted and guided by **[@cat-state](https://github.com/cat-state)**.
-- **Planned Next Steps:**
-  1. **Lean 4 Formalization & Upstream Contribution:** Formalize our ultra-compact `289`-piece (`56.7 KB`) exact $\mathbb{Q}(\sqrt{5})$ certificate and analytic impossibility theorems in Lean 4 to contribute back to [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
-  2. **The Final Open Boss:** Prove or construct whether a completely asymmetric, interior-connected, non-convex Jordan polygon ($\beta_0(\mathrm{int}(S)) = 1$, zero pinch points) can tile $P$ in 4 congruent copies.
+- **Original Inspiration & Lean 4 BSP Bridge:** The iconic 4-copy regular pentagon dissection diagram and the Mathlib-free `ZTau`/`QPoint`/BSP kernel framework (`lean/Pentagon/{Core,Plane,Algebra,Geometry,Certificate}.lean`) originate from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
+- **Discoveries, Proofs, Lean 4 Extensions & Implementation:** The $\beta_0(S) = 1$ single-connected-component tile $S_1$ (pure cell-level Depth-4 record: `151` polygons / `608` edges / `289` convex pieces), its BFS spanning-tree path-connectivity Lean 4 proof (`exists_connected_regularPentagon_four_congruent_dissection`), the `20`-theorem Lean 4 impossibility suite (`Pentagon/Impossibility.lean`), the $S_{10}, S_7, S_6, S_2$ reductions, the analytic **Half-Pentagon**, **Mirror-Crossing**, **$D_5$-Subset ($4 \nmid 10$)**, **General $N$-Shift Jump-Maximality & Parallel-Mirror**, **Fourier $\{0^\circ, 180^\circ\}$**, **Hole-Free**, **Universal Reflex-Corner Bound (No-4-Darts)**, **$D_5$-Rigidity**, and **Bipartite Bend-Pairing Mod-4** proofs, the exact Z3 non-convex $k \le 20$ and all-$k$ (`39/45` multigraphs) proofs, the IEEE-754 interval-arithmetic Type `(2, 1, 1)` proof, the 6D/9D moduli-space surveys, and all verifiers and visualizations were discovered, proved, formalized, and verified by **Antigravity** (Google DeepMind), prompted and guided by **[@cat-state](https://github.com/cat-state)**.

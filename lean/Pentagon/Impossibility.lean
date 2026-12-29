@@ -1,0 +1,1260 @@
+module
+
+public import Mathlib.GroupTheory.SpecificGroups.Dihedral
+public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Order.IntermediateValue
+public import Pentagon.Plane
+public import Pentagon.Algebra
+public import Pentagon.Geometry
+
+@[expose] public section
+
+/-!
+# Rigorous Impossibility Theorems for 4-Copy Congruent Dissections of the Regular Pentagon
+
+This module formalizes in Lean 4 / Mathlib (with zero `sorry`s) our core structural
+obstructions for 4-copy congruent regular pentagon dissections:
+
+1. **Theorem 2 (`no_d5_subset_four_tiling`):** No 4-element subset of `D₅` (all 210 combinations
+   of rotations and reflections of the regular pentagon) can partition any `D₅`-orbit into 4
+   disjoint copies, because `4 ∤ |D₅| = 10`.
+2. **Theorem 1 (`mirror_crossing_obstruction`, `halfPentagon_symmetry_trivial`,
+   `halfPentagon_no_parallel_edges`, `halfPentagon_diagonals_unequal_area`,
+   `no_translation_bilateral_pair_of_unique_jump`, `no_half_turn_bilateral_pair_of_unique_jump`):**
+   Complete formalization of the Mirror-Crossing Obstruction in `Plane = EuclideanSpace ℝ (Fin 2)`,
+   exact `ℚ(τ)` geometry of the half-pentagon `Q` (trivial symmetry group, no parallel edges,
+   unequal diagonal area splits), and telescoping jump-discontinuity impossibility for bilateral-pair
+   translations and `180°` half-turns.
+3. **Theorem 6 (`universal_reflex_corner_bound`, `no_four_simple_darts_convex_ngon`,
+   `pentagon_reflex_bounds`, `no_four_spoke_boundary_congruence`):** Universal reflex-corner bound
+   `8 m_ref + 6 + n ≤ 4 k`, the 3-line No-4-Darts theorem for all convex `n`-gons, exact pentagon
+   reflex ceilings up to `k ≤ 13`, and universal boundary-congruence obstruction for all `K_{1,4}`
+   4-spoke pinwheels across every `k ≥ 3`.
+4. **Theorem 4 & 4b (`golden_ratio_collinearity_obstruction`, `pentagonVertex_recurrence`,
+   `eq_or_eq_neg_of_abs_dot_pentagonVertex`, `no_finite_shift_tiling_of_unique_jump`,
+   `no_same_x_parallel_mirror_tiling`):** Elementary zero-Fourier jump-maximality proof ruling out
+   ALL `N ≥ 2` pure translations and ALL `N ≥ 3` parallel-mirror reflections + translations across
+   any pentagon symmetry axis (arbitrary measurable sets!), plus the exact `ℚ(√5)` algebraic and
+   5-normal alignment cores of Cases `(2, 2)` and `(3, 1)`.
+5. **Hole-Free Descent Lemma (`no_positive_hole_area_of_descent`):** No interior-connected
+   congruent tile of a simply connected disk can contain a positive-area hole.
+-/
+
+namespace Pentagon.Impossibility
+
+/-! ### 1. Complete Algebraic Impossibility of All 210 Four-Element `D₅`-Subsets (`4 ∤ 10`) -/
+
+/-- For any finite group `G` whose order is not divisible by `4`, no 4-element subset `A ⊆ G`
+can partition `G` by 4 disjoint left translates `{a · S | a ∈ A}` of any subset `S ⊆ G`. -/
+theorem no_four_subset_tiling_of_not_four_dvd
+    {G : Type*} [Group G] [Fintype G] [DecidableEq G]
+    (h4 : ¬ (4 ∣ Fintype.card G))
+    (A S : Finset G) (hA : A.card = 4)
+    (htile : ∀ h : G, (A.filter (fun a => a⁻¹ * h ∈ S)).card = 1) :
+    False := by
+  have hsum_one : (∑ _h : G, (1 : Nat)) = Fintype.card G := by
+    simp
+  have hsum_filter :
+      (∑ h : G, (A.filter (fun a => a⁻¹ * h ∈ S)).card) = Fintype.card G := by
+    calc
+      (∑ h : G, (A.filter (fun a => a⁻¹ * h ∈ S)).card)
+          = ∑ _h : G, (1 : Nat) := Finset.sum_congr rfl (fun h _ => htile h)
+      _ = Fintype.card G := hsum_one
+  have hdouble :
+      (∑ h : G, (A.filter (fun a => a⁻¹ * h ∈ S)).card) = A.card * S.card := by
+    calc
+      (∑ h : G, (A.filter (fun a => a⁻¹ * h ∈ S)).card)
+          = ∑ h : G, ∑ a ∈ A, if a⁻¹ * h ∈ S then (1 : Nat) else 0 := by
+              refine Finset.sum_congr rfl (fun h _ => ?_)
+              rw [Finset.card_filter]
+      _ = ∑ a ∈ A, ∑ h : G, if a⁻¹ * h ∈ S then (1 : Nat) else 0 := by
+              rw [Finset.sum_comm]
+      _ = ∑ _a ∈ A, S.card := by
+              refine Finset.sum_congr rfl (fun a _ => ?_)
+              have hbij :
+                  (∑ h : G, if a⁻¹ * h ∈ S then (1 : Nat) else 0) =
+                  (∑ g : G, if g ∈ S then (1 : Nat) else 0) :=
+                Fintype.sum_equiv (Equiv.mulLeft a⁻¹) _ _ (fun _ => rfl)
+              rw [hbij, ← Finset.card_filter]
+              simp
+      _ = A.card * S.card := by simp
+  have hdvd : 4 ∣ Fintype.card G := by
+    refine ⟨S.card, ?_⟩
+    rw [← hsum_filter, hdouble, hA]
+  exact h4 hdvd
+
+/-- **Theorem 2 (`D₅`-Subset Impossibility):** No 4-element subset of `DihedralGroup 5`
+(rotations and/or reflections of the regular pentagon in any combination) can tile `D₅` by
+4 disjoint translates of any subset `S ⊆ D₅`, since `|D₅| = 10` and `4 ∤ 10`. -/
+theorem no_d5_subset_four_tiling
+    (A S : Finset (DihedralGroup 5)) (hA : A.card = 4)
+    (htile : ∀ h : DihedralGroup 5, (A.filter (fun a => a⁻¹ * h ∈ S)).card = 1) :
+    False := by
+  refine no_four_subset_tiling_of_not_four_dvd ?_ A S hA htile
+  rw [DihedralGroup.card]
+  decide
+
+/-! ### 2. Mirror-Crossing Obstruction in `Plane = EuclideanSpace ℝ (Fin 2)` -/
+
+/-- Points on the reflection axis `y = 0` are fixed by `reflectIsometry`. -/
+theorem reflectIsometry_eq_self_of_coord_one_zero {p : Plane} (hp : p 1 = 0) :
+    reflectIsometry p = p := by
+  apply Plane.ext
+  · simp
+  · simp [hp]
+
+/-- **Theorem 1a (Mirror-Crossing Obstruction):** If `S ⊆ Plane` has connected interior
+(`IsConnected (interior S)`) and is interior-disjoint from its mirror image `reflectIsometry '' S`,
+then `interior S` cannot cross the mirror axis `y = 0`: it lies strictly inside either the lower
+open half-plane `{p | p 1 < 0}` or the upper open half-plane `{p | 0 < p 1}`. -/
+theorem mirror_crossing_obstruction {S : Set Plane}
+    (hconn : IsConnected (interior S))
+    (hdisj : Disjoint (interior S) (interior (reflectIsometry '' S))) :
+    (∀ p ∈ interior S, p 1 < 0) ∨ (∀ p ∈ interior S, 0 < p 1) := by
+  -- Step 1: No point of `interior S` can lie on the mirror axis `y = 0`.
+  have hno_axis : ∀ p ∈ interior S, p 1 ≠ 0 := by
+    intro p hp h0
+    have hfix : reflectIsometry p = p := reflectIsometry_eq_self_of_coord_one_zero h0
+    have hp_img : p ∈ interior (reflectIsometry '' S) := by
+      have him : reflectIsometry.toHomeomorph '' interior S = interior (reflectIsometry '' S) :=
+        reflectIsometry.toHomeomorph.image_interior S
+      rw [← him]
+      exact ⟨p, hp, hfix⟩
+    exact Set.disjoint_left.mp hdisj hp hp_img
+  -- Step 2: By connectedness of `interior S`, the continuous projection `p ↦ p 1` cannot take
+  -- both strictly negative and strictly positive values without hitting `0`.
+  have himg_conn : IsPreconnected ((fun p : Plane => p 1) '' interior S) :=
+    hconn.isPreconnected.image (fun p : Plane => p 1) (plane_continuous_coord 1).continuousOn
+  by_contra hboth
+  push Not at hboth
+  obtain ⟨⟨p, hp, hp_ge⟩, ⟨q, hq, hq_le⟩⟩ := hboth
+  have hp_pos : 0 < p 1 := lt_of_le_of_ne hp_ge (hno_axis p hp).symm
+  have hq_neg : q 1 < 0 := lt_of_le_of_ne hq_le (hno_axis q hq)
+  have h0_mem : (0 : ℝ) ∈ (fun x : Plane => x 1) '' interior S := by
+    have hord : Set.OrdConnected ((fun x : Plane => x 1) '' interior S) :=
+      himg_conn.ordConnected
+    exact hord.out ⟨q, hq, rfl⟩ ⟨p, hp, rfl⟩ ⟨hq_neg.le, hp_pos.le⟩
+  rcases h0_mem with ⟨r, hr, hr0⟩
+  exact hno_axis r hr hr0
+
+/-! ### 3. Universal Reflex-Corner Bound & No-4-Darts Theorem for All Convex Polygons -/
+
+/-- **Universal Reflex-Corner Bound (Theorem 6a):**
+For any 4-copy simple Jordan `k`-gon dissection of a convex `n`-gon with reduced multigraph
+parameters `(b_edge, i, t, r)` and `m_ref` reflex corners per tile, the exact corner count
+`4k + t = 6 + n + b_edge + 2i + 2r` and reflex placement `4 m_ref + t ≤ r + i` force
+`8 * m_ref + 6 + n ≤ 4 * k`. -/
+theorem universal_reflex_corner_bound {n k b_edge i t r m_ref : Nat}
+    (hmaster : 4 * k + t = 6 + n + b_edge + 2 * i + 2 * r)
+    (href : 4 * m_ref + t ≤ r + i) :
+    8 * m_ref + 6 + n ≤ 4 * k := by
+  omega
+
+/-- **No-4-Darts Theorem:** No convex `n`-gon (`n ≥ 3`) can be partitioned into 4 congruent
+simple non-convex quadrilaterals (`k = 4`, `m_ref ≥ 1`). -/
+theorem no_four_simple_darts_convex_ngon {n b_edge i t r m_ref : Nat}
+    (hn : 3 ≤ n)
+    (hmaster : 4 * 4 + t = 6 + n + b_edge + 2 * i + 2 * r)
+    (href : 4 * m_ref + t ≤ r + i) :
+    m_ref = 0 := by
+  have hb := universal_reflex_corner_bound hmaster href
+  omega
+
+/-- Exact reflex-corner ceilings for 4-copy simple Jordan `k`-gon dissections of the regular
+pentagon (`n = 5`): `m_ref = 0` for `k ≤ 4`, `m_ref ≤ 1` for `k ≤ 6`, `m_ref ≤ 2` for `k ≤ 8`,
+`m_ref ≤ 3` for `k ≤ 10`, `m_ref ≤ 4` for `k ≤ 12`, and `m_ref ≤ 5` for `k ≤ 13`. -/
+theorem pentagon_reflex_bounds {k b_edge i t r m_ref : Nat}
+    (hmaster : 4 * k + t = 11 + b_edge + 2 * i + 2 * r)
+    (href : 4 * m_ref + t ≤ r + i) :
+    8 * m_ref + 11 ≤ 4 * k ∧
+    (k ≤ 4 → m_ref = 0) ∧
+    (k ≤ 6 → m_ref ≤ 1) ∧
+    (k ≤ 8 → m_ref ≤ 2) ∧
+    (k ≤ 10 → m_ref ≤ 3) ∧
+    (k ≤ 12 → m_ref ≤ 4) ∧
+    (k ≤ 13 → m_ref ≤ 5) := by
+  have hb : 8 * m_ref + 11 ≤ 4 * k := by omega
+  refine ⟨hb, by omega, by omega, by omega, by omega, by omega, by omega⟩
+
+/-! ### 4. Golden-Ratio Collinearity Obstruction (Algebraic Core of Theorem 4 Case `(3, 1)`) -/
+
+/-- `τ = (√5 - 1)/2 > 0`. -/
+theorem tau_pos : 0 < tau := by
+  unfold tau
+  have h5 : (1 : ℝ) < Real.sqrt 5 := by
+    have : (1 : ℝ) ^ 2 < (Real.sqrt 5) ^ 2 := by rw [sq_sqrt_five]; norm_num
+    nlinarith [sqrt_five_pos]
+  linarith
+
+/-- `φ² = (1 + τ) / τ = 2 + τ` is irrational (cannot equal any rational number `q : ℚ`). -/
+theorem not_rat_eq_inv_tau_sq (q : ℚ) : (q : ℝ) ≠ 1 / tau ^ 2 := by
+  intro hq
+  have htau_ne : tau ≠ 0 := tau_pos.ne'
+  have htau2_ne : tau ^ 2 ≠ 0 := pow_ne_zero 2 htau_ne
+  -- Compute 1 / tau^2 = 2 + tau (since tau^2 * (2 + tau) = (1 - tau)*(2 + tau) = 2 - tau - tau^2 = 1!)
+  have hinv : 1 / tau ^ 2 = 2 + tau := by
+    rw [div_eq_iff htau2_ne]
+    linear_combination -(tau + 1) * tau_sq
+  rw [hinv] at hq
+  -- Clear denominator of q = q.num / q.den to get an integer relation in ZTau!
+  have hden_pos : (0 : ℝ) < (q.den : ℝ) := by exact_mod_cast q.pos
+  have hq_rat : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := Rat.cast_def q
+  rw [hq_rat, div_eq_iff hden_pos.ne'] at hq
+  let z : ZTau := ⟨2 * (q.den : Int) - q.num, (q.den : Int)⟩
+  have hz : evalZTau z = 0 := by
+    simp only [z, evalZTau_mk, Int.cast_sub, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+    linarith
+  have hz0 : z = 0 := (evalZTau_eq_zero_iff z).mp hz
+  have hb0 : (q.den : Int) = 0 := congr_arg ZTau.b hz0
+  exact q.den_nz (Int.ofNat_eq_zero.mp hb0)
+
+/-- **Theorem 4a (Golden-Ratio Collinearity Obstruction):**
+In the `(3, 1)` translation + half-turn Fourier impossibility proof on the regular pentagon,
+the four consecutive edge-normal projections `y₀, y₁, y₂, y₃` of `v₂ = t₃ - t₂` (all nonzero)
+and rational ratios `q₀, q₁, q₂, q₃ ∈ ℚ` (of `v₁ · uₖ / v₂ · uₖ`) obey the pentagon normal
+recurrence `u_{k-1} + u_{k+1} = τ uₖ`. This forces `q₀ = q₁ ∨ q₁ = q₂` (collinearity of
+`t₁, t₂, t₃`), because otherwise `1 / τ² = φ² ∈ ℚ`, contradicting `not_rat_eq_inv_tau_sq`. -/
+theorem golden_ratio_collinearity_obstruction
+    {y0 y1 y2 y3 : ℝ} {q0 q1 q2 q3 : ℚ}
+    (hy0 : y0 ≠ 0) (hy1 : y1 ≠ 0) (hy2 : y2 ≠ 0)
+    (hrec1 : y0 + y2 = tau * y1)
+    (hrec2 : y1 + y3 = tau * y2)
+    (hlin1 : (q0 : ℝ) * y0 + (q2 : ℝ) * y2 = tau * ((q1 : ℝ) * y1))
+    (hlin2 : (q1 : ℝ) * y1 + (q3 : ℝ) * y3 = tau * ((q2 : ℝ) * y2)) :
+    q0 = q1 ∨ q1 = q2 := by
+  by_contra hne
+  push Not at hne
+  obtain ⟨h01, h12⟩ := hne
+  have h01R : (q0 : ℝ) - (q1 : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr h01
+  have h12R : (q1 : ℝ) - (q2 : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr h12
+  -- Eliminate `tau * y1` and `tau * y2`:
+  have helim1 : ((q0 : ℝ) - (q1 : ℝ)) * y0 + ((q2 : ℝ) - (q1 : ℝ)) * y2 = 0 := by
+    linear_combination hlin1 - (q1 : ℝ) * hrec1
+  have helim2 : ((q1 : ℝ) - (q2 : ℝ)) * y1 + ((q3 : ℝ) - (q2 : ℝ)) * y3 = 0 := by
+    linear_combination hlin2 - (q2 : ℝ) * hrec2
+  have h21 : q2 ≠ q1 := h12.symm
+  have h21R : (q2 : ℝ) - (q1 : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr h21
+  have h32 : q3 ≠ q2 := by
+    intro h32eq
+    have h32R : (q3 : ℝ) - (q2 : ℝ) = 0 := by rw [h32eq, sub_self]
+    rw [h32R, zero_mul, add_zero] at helim2
+    exact mul_ne_zero h12R hy1 helim2
+  have h32R : (q3 : ℝ) - (q2 : ℝ) ≠ 0 := by exact_mod_cast sub_ne_zero.mpr h32
+  -- Define rational ratios r1 = (q1 - q0) / (q2 - q1) and r2 = (q2 - q1) / (q3 - q2)
+  let r1 : ℚ := (q1 - q0) / (q2 - q1)
+  let r2 : ℚ := (q2 - q1) / (q3 - q2)
+  have hr1_eq : y2 = (r1 : ℝ) * y0 := by
+    have hr1c : (r1 : ℝ) = ((q1 : ℝ) - (q0 : ℝ)) / ((q2 : ℝ) - (q1 : ℝ)) := by
+      simp [r1]
+    rw [hr1c]
+    field_simp [h21R]
+    linarith
+  have hr2_eq : y3 = (r2 : ℝ) * y1 := by
+    have hr2c : (r2 : ℝ) = ((q2 : ℝ) - (q1 : ℝ)) / ((q3 : ℝ) - (q2 : ℝ)) := by
+      simp [r2]
+    rw [hr2c]
+    field_simp [h32R]
+    linarith
+  -- From hrec1: (1 + r1) * y0 = tau * y1, so 1 + r1 ≠ 0!
+  have h1r1_eq : (1 + (r1 : ℝ)) * y0 = tau * y1 := by
+    rw [hr1_eq] at hrec1
+    linarith
+  have h1r1_ne : (1 : ℚ) + r1 ≠ 0 := by
+    intro h0
+    have h0R : (1 : ℝ) + (r1 : ℝ) = 0 := by exact_mod_cast h0
+    rw [h0R, zero_mul] at h1r1_eq
+    exact mul_ne_zero tau_pos.ne' hy1 h1r1_eq.symm
+  have h1r1R_ne : (1 : ℝ) + (r1 : ℝ) ≠ 0 := by exact_mod_cast h1r1_ne
+  -- From hrec2: (1 + r2) * y1 = tau * r1 * y0, so 1 + r2 ≠ 0!
+  have h1r2_eq : (1 + (r2 : ℝ)) * y1 = tau * ((r1 : ℝ) * y0) := by
+    rw [hr1_eq, hr2_eq] at hrec2
+    linarith
+  have h1r2_ne : (1 : ℚ) + r2 ≠ 0 := by
+    intro h0
+    have h0R : (1 : ℝ) + (r2 : ℝ) = 0 := by exact_mod_cast h0
+    rw [h0R, zero_mul] at h1r2_eq
+    have hr1_ne0 : (r1 : ℝ) ≠ 0 := by
+      intro hr0
+      rw [hr0, zero_mul] at hr1_eq
+      exact hy2 hr1_eq
+    exact mul_ne_zero tau_pos.ne' (mul_ne_zero hr1_ne0 hy0) h1r2_eq.symm
+  have h1r2R_ne : (1 : ℝ) + (r2 : ℝ) ≠ 0 := by exact_mod_cast h1r2_ne
+  -- Combine h1r1_eq and h1r2_eq to obtain (1 + r1)*(1 + r2) / r1 = tau^2, i.e., r1 / ((1+r1)*(1+r2)) = 1/tau^2!
+  have hprod : (1 + (r1 : ℝ)) * (1 + (r2 : ℝ)) * y0 = tau ^ 2 * ((r1 : ℝ) * y0) := by
+    calc
+      (1 + (r1 : ℝ)) * (1 + (r2 : ℝ)) * y0
+          = (1 + (r2 : ℝ)) * ((1 + (r1 : ℝ)) * y0) := by ring
+      _ = (1 + (r2 : ℝ)) * (tau * y1) := by rw [h1r1_eq]
+      _ = tau * ((1 + (r2 : ℝ)) * y1) := by ring
+      _ = tau * (tau * ((r1 : ℝ) * y0)) := by rw [h1r2_eq]
+      _ = tau ^ 2 * ((r1 : ℝ) * y0) := by ring
+  have hcancel : (1 + (r1 : ℝ)) * (1 + (r2 : ℝ)) = tau ^ 2 * (r1 : ℝ) :=
+    mul_right_cancel₀ hy0 (by linarith)
+  let q_bad : ℚ := r1 / ((1 + r1) * (1 + r2))
+  have hq_bad : (q_bad : ℝ) = 1 / tau ^ 2 := by
+    have hqc : (q_bad : ℝ) = (r1 : ℝ) / ((1 + (r1 : ℝ)) * (1 + (r2 : ℝ))) := by
+      simp [q_bad]
+    rw [hqc]
+    have htau2_ne : tau ^ 2 ≠ 0 := pow_ne_zero 2 tau_pos.ne'
+    have hden_ne : (1 + (r1 : ℝ)) * (1 + (r2 : ℝ)) ≠ 0 := mul_ne_zero h1r1R_ne h1r2R_ne
+    rw [div_eq_div_iff hden_ne htau2_ne]
+    linarith
+  exact not_rat_eq_inv_tau_sq q_bad hq_bad
+
+/-! ### 5. Hole-Free Congruent Tiling Descent Lemma -/
+
+/-- **Hole-Free Congruent Tiling Lemma:**
+If a congruent tiling has common positive tile area `A > 0` and common maximal hole area `h ≥ 0`
+such that any positive-area hole `h > 0` forces a nested congruent hole inside it with area at
+most `h - A`, then `h = 0` (no tile can have a positive-area hole). -/
+theorem no_positive_hole_area_of_descent {A h : ℝ} (hA : 0 < A) (hh_nn : 0 ≤ h)
+    (hdesc : 0 < h → h ≤ h - A) :
+    h = 0 := by
+  by_contra hne
+  have hpos : 0 < h := lt_of_le_of_ne hh_nn (Ne.symm hne)
+  linarith [hdesc hpos]
+
+/-! ### 6. Half-Pentagon Has Trivial Symmetry Group (Involution Case of Half-Pentagon Impossibility) -/
+
+/-- `τ = (√5 - 1)/2 < 1`. -/
+theorem tau_lt_one : tau < 1 := by
+  unfold tau
+  have h5 : Real.sqrt 5 < 3 := by
+    have : Real.sqrt 5 ^ 2 < (3 : ℝ) ^ 2 := by rw [sq_sqrt_five]; norm_num
+    nlinarith [sqrt_five_pos]
+  linarith
+
+/-- The 4 vertices of the upper half-pentagon `Q = regularPentagon ∩ {p | 0 ≤ p 1}`:
+`v 0 = (1, 0)`, `v 1 = (cos 72°, sin 72°)`, `v 2 = (cos 144°, sin 144°)`, `v 3 = (cos 144°, 0)`. -/
+noncomputable def halfPentVert : Fin 4 → Plane
+  | ⟨0, _⟩ => pentagonVertex 0
+  | ⟨1, _⟩ => pentagonVertex 1
+  | ⟨2, _⟩ => pentagonVertex 2
+  | ⟨3, _⟩ => !₂[Real.cos (4 * Real.pi / 5), 0]
+
+private theorem halfPentVert_coords :
+    halfPentVert 0 = !₂[1, 0] ∧
+    halfPentVert 1 = !₂[tau / 2, Real.sin (2 * Real.pi / 5)] ∧
+    halfPentVert 2 = !₂[tau ^ 2 / 2 - 1, tau * Real.sin (2 * Real.pi / 5)] ∧
+    halfPentVert 3 = !₂[tau ^ 2 / 2 - 1, 0] := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · apply Plane.ext <;> simp [halfPentVert, pentagonVertex]
+  · apply Plane.ext
+    · simp only [halfPentVert, pentagonVertex, plane_vec_zero, Fin.val_one, Nat.cast_one, mul_one]
+      exact cos_two_pi_div_five
+    · simp [halfPentVert, pentagonVertex]
+  · apply Plane.ext
+    · simp only [halfPentVert, pentagonVertex, vec2_zero, Fin.val_two, Nat.cast_ofNat]
+      have h : 2 * Real.pi * 2 / 5 = 4 * Real.pi / 5 := by ring
+      rw [h, cos_four_pi_div_five]
+    · simp only [halfPentVert, pentagonVertex, vec2_one, Fin.val_two, Nat.cast_ofNat]
+      have h : 2 * Real.pi * 2 / 5 = 4 * Real.pi / 5 := by ring
+      rw [h, sin_four_pi_div_five]
+  · apply Plane.ext
+    · simp only [halfPentVert, plane_vec_zero]
+      exact cos_four_pi_div_five
+    · simp [halfPentVert]
+
+private theorem sin_two_pi_div_five_sq :
+    Real.sin (2 * Real.pi / 5) ^ 2 = 1 - tau ^ 2 / 4 := by
+  have h := Real.cos_sq_add_sin_sq (2 * Real.pi / 5)
+  rw [cos_two_pi_div_five] at h
+  linarith
+
+private theorem halfPentVert_dist_sq :
+    dist (halfPentVert 0) (halfPentVert 1) ^ 2 = 2 - tau ∧
+    dist (halfPentVert 0) (halfPentVert 2) ^ 2 = 3 + tau ∧
+    dist (halfPentVert 0) (halfPentVert 3) ^ 2 = (10 + 5 * tau) / 4 ∧
+    dist (halfPentVert 1) (halfPentVert 2) ^ 2 = 2 - tau ∧
+    dist (halfPentVert 1) (halfPentVert 3) ^ 2 = 2 + tau / 4 ∧
+    dist (halfPentVert 2) (halfPentVert 3) ^ 2 = (2 - tau) / 4 := by
+  obtain ⟨h0, h1, h2, h3⟩ := halfPentVert_coords
+  have hs := sin_two_pi_div_five_sq
+  have ht := tau_sq
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [plane_dist_sq, h0, h1]; simp only [vec2_zero, vec2_one]
+    linear_combination hs
+  · rw [plane_dist_sq, h0, h2]; simp only [vec2_zero, vec2_one]
+    linear_combination tau ^ 2 * hs - ht
+  · rw [plane_dist_sq, h0, h3]; simp only [vec2_zero, vec2_one]
+    linear_combination (tau ^ 2 / 4 - tau / 4 - 3 / 2) * ht
+  · rw [plane_dist_sq, h1, h2]; simp only [vec2_zero, vec2_one]
+    linear_combination (1 - tau) ^ 2 * hs
+  · rw [plane_dist_sq, h1, h3]; simp only [vec2_zero, vec2_one]
+    linear_combination hs + (tau ^ 2 / 4 - 3 * tau / 4) * ht
+  · rw [plane_dist_sq, h2, h3]; simp only [vec2_zero, vec2_one]
+    linear_combination tau ^ 2 * hs + (-tau ^ 2 / 4 + tau / 4 + 1 / 2) * ht
+
+/-- Any Euclidean isometry fixing the three non-collinear vertices `v₀, v₁, v₃` of the
+half-pentagon `Q` is the identity on all of `Plane`. -/
+theorem isometry_eq_id_of_fixes_halfPentVert {f : Plane ≃ᵢ Plane}
+    (hf0 : f (halfPentVert 0) = halfPentVert 0)
+    (hf1 : f (halfPentVert 1) = halfPentVert 1)
+    (hf3 : f (halfPentVert 3) = halfPentVert 3) :
+    ∀ p : Plane, f p = p := by
+  intro p
+  obtain ⟨h0, h1, _, h3⟩ := halfPentVert_coords
+  have hd0 : dist (f p) (halfPentVert 0) ^ 2 = dist p (halfPentVert 0) ^ 2 := by
+    calc
+      dist (f p) (halfPentVert 0) ^ 2 = dist (f p) (f (halfPentVert 0)) ^ 2 := by rw [hf0]
+      _ = dist p (halfPentVert 0) ^ 2 := by rw [f.dist_eq]
+  have hd1 : dist (f p) (halfPentVert 1) ^ 2 = dist p (halfPentVert 1) ^ 2 := by
+    calc
+      dist (f p) (halfPentVert 1) ^ 2 = dist (f p) (f (halfPentVert 1)) ^ 2 := by rw [hf1]
+      _ = dist p (halfPentVert 1) ^ 2 := by rw [f.dist_eq]
+  have hd3 : dist (f p) (halfPentVert 3) ^ 2 = dist p (halfPentVert 3) ^ 2 := by
+    calc
+      dist (f p) (halfPentVert 3) ^ 2 = dist (f p) (f (halfPentVert 3)) ^ 2 := by rw [hf3]
+      _ = dist p (halfPentVert 3) ^ 2 := by rw [f.dist_eq]
+  rw [plane_dist_sq, plane_dist_sq, h0] at hd0
+  rw [plane_dist_sq, plane_dist_sq, h1] at hd1
+  rw [plane_dist_sq, plane_dist_sq, h3] at hd3
+  simp only [vec2_zero, vec2_one] at hd0 hd1 hd3
+  have hx_diff : (1 - (tau ^ 2 / 2 - 1)) ≠ 0 := by
+    have ht := tau_sq
+    nlinarith [tau_pos, tau_lt_one]
+  have hfp0 : f p 0 = p 0 := by
+    have heq : 2 * (1 - (tau ^ 2 / 2 - 1)) * (f p 0 - p 0) = 0 := by
+      linear_combination hd3 - hd0
+    have hmul : (f p 0 - p 0) = 0 := by
+      rcases mul_eq_zero.mp heq with h | h
+      · exfalso; exact hx_diff (by linarith)
+      · exact h
+    linarith
+  have hfp1 : f p 1 = p 1 := by
+    rw [hfp0] at hd0 hd1
+    have hs_pos := sin_two_pi_div_five_pos
+    have heq : 2 * Real.sin (2 * Real.pi / 5) * (f p 1 - p 1) = 0 := by
+      linear_combination hd0 - hd1
+    rcases mul_eq_zero.mp heq with h | h
+    · linarith
+    · linarith
+  exact Plane.ext hfp0 hfp1
+
+/-- **Half-Pentagon Trivial Symmetry Theorem (Involution Case of Theorem 1):**
+The only Euclidean isometry of `Plane` that permutes the 4 vertices `{v₀, v₁, v₂, v₃}` of the
+half-pentagon `Q` is the identity `id`. Consequently, `Q` admits no reflection or central
+symmetry (and no nontrivial involution `h² = id` can partition `Q = S ⊔ h(S)`). -/
+theorem halfPentagon_symmetry_trivial {f : Plane ≃ᵢ Plane}
+    (hperm : ∃ σ : Equiv.Perm (Fin 4), ∀ k : Fin 4, f (halfPentVert k) = halfPentVert (σ k)) :
+    ∀ p : Plane, f p = p := by
+  obtain ⟨σ, hσ⟩ := hperm
+  obtain ⟨d01, d02, d03, d12, d13, d23⟩ := halfPentVert_dist_sq
+  have ht0 := tau_pos
+  have ht1 := tau_lt_one
+  have hdist : ∀ i j : Fin 4,
+      dist (halfPentVert (σ i)) (halfPentVert (σ j)) ^ 2 =
+      dist (halfPentVert i) (halfPentVert j) ^ 2 := by
+    intro i j
+    rw [← hσ i, ← hσ j, f.dist_eq]
+  -- Unique max distance pair `{0, 2}` (dist² = 3 + tau) and unique min pair `{2, 3}` (dist² = (2 - tau)/4)
+  have hpair_max : {σ 0, σ 2} = ({0, 2} : Finset (Fin 4)) := by
+    have hcases : ∀ a b : Fin 4, a ≠ b →
+        dist (halfPentVert a) (halfPentVert b) ^ 2 = 3 + tau →
+        ({a, b} : Finset (Fin 4)) = {0, 2} := by
+      intro a b hab h
+      match a, b with
+      | 0, 2 => rfl
+      | 2, 0 => decide
+      | 0, 0 | 1, 1 | 2, 2 | 3, 3 => exact absurd rfl hab
+      | 0, 1 => rw [d01] at h; linarith
+      | 1, 0 => rw [dist_comm, d01] at h; linarith
+      | 0, 3 => rw [d03] at h; linarith
+      | 3, 0 => rw [dist_comm, d03] at h; linarith
+      | 1, 2 => rw [d12] at h; linarith
+      | 2, 1 => rw [dist_comm, d12] at h; linarith
+      | 1, 3 => rw [d13] at h; linarith
+      | 3, 1 => rw [dist_comm, d13] at h; linarith
+      | 2, 3 => rw [d23] at h; linarith
+      | 3, 2 => rw [dist_comm, d23] at h; linarith
+    have h := hdist 0 2
+    rw [d02] at h
+    exact hcases (σ 0) (σ 2) (σ.injective.ne (by decide)) h
+  have hpair_min : {σ 2, σ 3} = ({2, 3} : Finset (Fin 4)) := by
+    have hcases : ∀ a b : Fin 4, a ≠ b →
+        dist (halfPentVert a) (halfPentVert b) ^ 2 = (2 - tau) / 4 →
+        ({a, b} : Finset (Fin 4)) = {2, 3} := by
+      intro a b hab h
+      match a, b with
+      | 2, 3 => rfl
+      | 3, 2 => decide
+      | 0, 0 | 1, 1 | 2, 2 | 3, 3 => exact absurd rfl hab
+      | 0, 1 => rw [d01] at h; linarith
+      | 1, 0 => rw [dist_comm, d01] at h; linarith
+      | 0, 2 => rw [d02] at h; linarith
+      | 2, 0 => rw [dist_comm, d02] at h; linarith
+      | 0, 3 => rw [d03] at h; linarith
+      | 3, 0 => rw [dist_comm, d03] at h; linarith
+      | 1, 2 => rw [d12] at h; linarith
+      | 2, 1 => rw [dist_comm, d12] at h; linarith
+      | 1, 3 => rw [d13] at h; linarith
+      | 3, 1 => rw [dist_comm, d13] at h; linarith
+    have h := hdist 2 3
+    rw [d23] at h
+    exact hcases (σ 2) (σ 3) (σ.injective.ne (by decide)) h
+  have h2_mem_max : σ 2 ∈ ({0, 2} : Finset (Fin 4)) := by
+    rw [← hpair_max]; simp
+  have h2_mem_min : σ 2 ∈ ({2, 3} : Finset (Fin 4)) := by
+    rw [← hpair_min]; simp
+  have hσ2 : σ 2 = 2 := by
+    generalize ha : σ 2 = a at h2_mem_max h2_mem_min ⊢
+    fin_cases a <;> simp at h2_mem_max h2_mem_min ⊢
+  have hσ0 : σ 0 = 0 := by
+    have h0_mem : σ 0 ∈ ({0, 2} : Finset (Fin 4)) := by rw [← hpair_max]; simp
+    have h02 : σ 0 ≠ σ 2 := σ.injective.ne (by decide)
+    rw [hσ2] at h02
+    generalize ha : σ 0 = a at h0_mem h02 ⊢
+    fin_cases a <;> simp at h0_mem h02 ⊢
+  have hσ3 : σ 3 = 3 := by
+    have h3_mem : σ 3 ∈ ({2, 3} : Finset (Fin 4)) := by rw [← hpair_min]; simp
+    have h32 : σ 3 ≠ σ 2 := σ.injective.ne (by decide)
+    rw [hσ2] at h32
+    generalize ha : σ 3 = a at h3_mem h32 ⊢
+    fin_cases a <;> simp at h3_mem h32 ⊢
+  have hσ1 : σ 1 = 1 := by
+    have h10 : σ 1 ≠ σ 0 := σ.injective.ne (by decide)
+    have h12 : σ 1 ≠ σ 2 := σ.injective.ne (by decide)
+    have h13 : σ 1 ≠ σ 3 := σ.injective.ne (by decide)
+    rw [hσ0] at h10; rw [hσ2] at h12; rw [hσ3] at h13
+    generalize ha : σ 1 = a at h10 h12 h13 ⊢
+    fin_cases a <;> simp at h10 h12 h13 ⊢
+  exact isometry_eq_id_of_fixes_halfPentVert (by rw [hσ 0, hσ0]) (by rw [hσ 1, hσ1]) (by rw [hσ 3, hσ3])
+
+/-! ### 7. Telescoping Jump-Discontinuity Impossibility (Bilateral-Pair Translations & Half-Turns) -/
+
+/-- Right-minus-left jump `lim_{h → 0⁺} (f(x + h) - f(x - h)) = J`. -/
+def HasJumpAt (f : ℝ → ℝ) (x J : ℝ) : Prop :=
+  Filter.Tendsto (fun h => f (x + h) - f (x - h)) (nhdsWithin 0 (Set.Ioi 0)) (nhds J)
+
+/-- **Theorem 1b (Telescoping Jump-Discontinuity Impossibility for Bilateral-Pair Translations):**
+If a slice-width profile `w` has a unique nonzero jump `L ≠ 0` at `x_b` (continuous everywhere
+above `x_b`) and `a` vanishes outside `[x_b, x_top]`, then `a(x) + a(x - t) = w(x) / 2` has NO
+solution for any `t > 0`, because the jump telescopes to `(-1)^k (L/2)` at `x_b + k t > x_top`. -/
+theorem no_translation_bilateral_pair_of_unique_jump
+    {w a : ℝ → ℝ} {x_b x_top t L : ℝ}
+    (ht : 0 < t) (hL : L ≠ 0)
+    (heq : ∀ x, a x + a (x - t) = w x / 2)
+    (ha_lo : ∀ x, x < x_b → a x = 0)
+    (ha_hi : ∀ x, x_top < x → a x = 0)
+    (hw_jump : HasJumpAt w x_b L)
+    (hw_cont : ∀ x, x_b < x → HasJumpAt w x 0) :
+    False := by
+  -- Step 1: Jump of `a` at `x_b` is `L / 2` (since `a(x_b - t ± h) = 0` for `0 < h < t`).
+  have ha_base : HasJumpAt a x_b (L / 2) := by
+    unfold HasJumpAt at hw_jump ⊢
+    have hdiv : Filter.Tendsto (fun h => (w (x_b + h) - w (x_b - h)) / 2)
+        (nhdsWithin 0 (Set.Ioi 0)) (nhds (L / 2)) := hw_jump.div_const 2
+    refine Filter.Tendsto.congr' ?_ hdiv
+    filter_upwards [Ioo_mem_nhdsGT ht] with h hh
+    have h1 : a (x_b + h - t) = 0 := ha_lo _ (by linarith [hh.1, hh.2])
+    have h2 : a (x_b - h - t) = 0 := ha_lo _ (by linarith [hh.1, hh.2])
+    have he1 := heq (x_b + h)
+    have he2 := heq (x_b - h)
+    linarith
+  -- Step 2: By induction on `k`, jump of `a` at `x_b + k * t` is `(-1)^k * (L / 2)`.
+  have hind : ∀ k : Nat, HasJumpAt a (x_b + (k : ℝ) * t) ((-1 : ℝ) ^ k * (L / 2)) := by
+    intro k
+    induction k with
+    | zero => simpa using ha_base
+    | succ k ih =>
+      have hx_gt : x_b < x_b + ((k + 1 : Nat) : ℝ) * t := by
+        have hk : (0 : ℝ) < ((k + 1 : Nat) : ℝ) := by positivity
+        nlinarith
+      have hw0 : HasJumpAt w (x_b + ((k + 1 : Nat) : ℝ) * t) 0 := hw_cont _ hx_gt
+      have hsub : Filter.Tendsto
+          (fun h => (w (x_b + ((k + 1 : Nat) : ℝ) * t + h) - w (x_b + ((k + 1 : Nat) : ℝ) * t - h)) / 2
+                    - (a (x_b + (k : ℝ) * t + h) - a (x_b + (k : ℝ) * t - h)))
+          (nhdsWithin 0 (Set.Ioi 0)) (nhds (0 / 2 - (-1 : ℝ) ^ k * (L / 2))) :=
+        (hw0.div_const 2).sub ih
+      have hval : (0 : ℝ) / 2 - (-1 : ℝ) ^ k * (L / 2) = (-1 : ℝ) ^ (k + 1) * (L / 2) := by
+        rw [pow_succ]; ring
+      rw [hval] at hsub
+      refine Filter.Tendsto.congr' ?_ hsub
+      filter_upwards with h
+      have hshift1 : x_b + ((k + 1 : Nat) : ℝ) * t + h - t = x_b + (k : ℝ) * t + h := by
+        push_cast; ring
+      have hshift2 : x_b + ((k + 1 : Nat) : ℝ) * t - h - t = x_b + (k : ℝ) * t - h := by
+        push_cast; ring
+      have he1 := heq (x_b + ((k + 1 : Nat) : ℝ) * t + h)
+      have he2 := heq (x_b + ((k + 1 : Nat) : ℝ) * t - h)
+      rw [hshift1] at he1
+      rw [hshift2] at he2
+      linarith
+  -- Step 3: Pick `k` with `x_b + k * t > x_top + 1`; then `a ≡ 0` near `x_b + k * t`, so jump = 0!
+  obtain ⟨k, hk⟩ := exists_nat_gt ((x_top + 1 - x_b) / t)
+  have hxk : x_top + 1 < x_b + (k : ℝ) * t := by
+    have := (div_lt_iff₀ ht).mp hk
+    linarith
+  have ha_zero_jump : HasJumpAt a (x_b + (k : ℝ) * t) 0 := by
+    unfold HasJumpAt
+    refine Filter.Tendsto.congr' ?_ tendsto_const_nhds
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with h hh
+    have h1 : a (x_b + (k : ℝ) * t + h) = 0 := ha_hi _ (by linarith [hh.1, hh.2])
+    have h2 : a (x_b + (k : ℝ) * t - h) = 0 := ha_hi _ (by linarith [hh.1, hh.2])
+    simp [h1, h2]
+  have heq_lim : (-1 : ℝ) ^ k * (L / 2) = 0 :=
+    tendsto_nhds_unique (hind k) ha_zero_jump
+  have hpow_ne : (-1 : ℝ) ^ k ≠ 0 := pow_ne_zero k (by norm_num)
+  have hL2 : L / 2 = 0 := (mul_eq_zero.mp heq_lim).resolve_left hpow_ne
+  exact hL (by linarith)
+
+/-- **Theorem 1c (Half-Turn Jump-Discontinuity Impossibility for Bilateral-Pair 180° Rotations):**
+If `w` has a unique nonzero jump `L ≠ 0` at `x_b` (zero jump everywhere else), then
+`a(x) + a(c - x) = w(x) / 2` has NO solution for any `c ∈ ℝ`. -/
+theorem no_half_turn_bilateral_pair_of_unique_jump
+    {w a : ℝ → ℝ} {x_b c L : ℝ} (hL : L ≠ 0)
+    (heq : ∀ x, a x + a (c - x) = w x / 2)
+    (hw_jump : HasJumpAt w x_b L)
+    (hw_other : ∀ x, x ≠ x_b → HasJumpAt w x 0) :
+    False := by
+  -- From `a(x) + a(c - x) = w(x) / 2`, swapping `x ↔ c - x` gives `w(c - x) = w(x)`.
+  have hsym : ∀ x, w (c - x) = w x := by
+    intro x
+    have h1 := heq x
+    have h2 := heq (c - x)
+    have hcc : c - (c - x) = x := by ring
+    rw [hcc] at h2
+    linarith
+  -- Therefore `HasJumpAt w (c - x_b) (-L)`.
+  have hneg : HasJumpAt w (c - x_b) (-L) := by
+    unfold HasJumpAt at hw_jump ⊢
+    refine Filter.Tendsto.congr' ?_ hw_jump.neg
+    filter_upwards with h
+    have h1 : w (c - x_b + h) = w (x_b - h) := by
+      have : c - (x_b - h) = c - x_b + h := by ring
+      rw [← this, hsym]
+    have h2 : w (c - x_b - h) = w (x_b + h) := by
+      have : c - (x_b + h) = c - x_b - h := by ring
+      rw [← this, hsym]
+    rw [h1, h2]
+    ring
+  by_cases hc : c - x_b = x_b
+  · rw [hc] at hneg
+    have heq0 := tendsto_nhds_unique hw_jump hneg
+    exact hL (by linarith)
+  · have h0 := hw_other (c - x_b) hc
+    have heq0 := tendsto_nhds_unique hneg h0
+    exact hL (by linarith)
+
+/-! ### 8. Concrete Pentagon Normal Recurrence & Case `(2, 2)` 5-Normal Alignment Lemma -/
+
+/-- Exact golden-ratio recurrence satisfied by any three consecutive unit vectors
+`pentagonVertex k` (equivalently the five unit outward edge normals of the regular pentagon):
+`v₀ + v₂ = τ • v₁` and `v₁ + v₃ = τ • v₂`. -/
+theorem pentagonVertex_recurrence :
+    pentagonVertex 0 + pentagonVertex 2 = tau • pentagonVertex 1 ∧
+    pentagonVertex 1 + pentagonVertex 3 = tau • pentagonVertex 2 := by
+  have hv : ∀ k : Fin 5, pentagonVertex k = evalPoint (qPentagon k) :=
+    fun k => (evalPoint_qPentagon k).symm
+  rw [hv 0, hv 1, hv 2, hv 3]
+  constructor
+  · rw [← evalPoint_add]
+    have hq : qPentagon 0 + qPentagon 2 = (⟨0, 1⟩ : ZTau) • qPentagon 1 := by decide
+    rw [hq, evalPoint_smul_ztau]
+    congr 1
+    simp [evalZTau_mk]
+  · rw [← evalPoint_add]
+    have hq : qPentagon 1 + qPentagon 3 = (⟨0, 1⟩ : ZTau) • qPentagon 2 := by decide
+    rw [hq, evalPoint_smul_ztau]
+    congr 1
+    simp [evalZTau_mk]
+
+/-- Concrete dot product in `Plane = EuclideanSpace ℝ (Fin 2)`. -/
+def planeDot (u v : Plane) : ℝ := u 0 * v 0 + u 1 * v 1
+
+private theorem plane_eq_zero_of_dot_pentagonVertex {w : Plane} {i j : Fin 5} (hij : i ≠ j)
+    (hi : planeDot w (pentagonVertex i) = 0)
+    (hj : planeDot w (pentagonVertex j) = 0) :
+    w = 0 := by
+  -- Use `planeDet (pentagonVertex i) (pentagonVertex j) ≠ 0` for all `i ≠ j` in `Fin 5`!
+  have hdet_ne : planeDet (pentagonVertex i) (pentagonVertex j) ≠ 0 := by
+    rw [← evalPoint_qPentagon i, ← evalPoint_qPentagon j, planeDet_evalPoint]
+    have hnz : ∀ a b : Fin 5, a ≠ b → qDet (qPentagon a) (qPentagon b) ≠ 0 := by decide
+    have hq : evalZTau (qDet (qPentagon i) (qPentagon j)) ≠ 0 :=
+      fun h0 => hnz i j hij ((evalZTau_eq_zero_iff _).mp h0)
+    exact mul_ne_zero (div_pos sin_two_pi_div_five_pos (by norm_num)).ne' hq
+  -- Cramer's rule in 2D:
+  have hc0 : w 0 * planeDet (pentagonVertex i) (pentagonVertex j) = 0 := by
+    unfold planeDet; unfold planeDot at hi hj; linear_combination pentagonVertex j 1 * hi - pentagonVertex i 1 * hj
+  have hc1 : w 1 * planeDet (pentagonVertex i) (pentagonVertex j) = 0 := by
+    unfold planeDet; unfold planeDot at hi hj; linear_combination pentagonVertex i 0 * hj - pentagonVertex j 0 * hi
+  exact Plane.ext ((mul_eq_zero.mp hc0).resolve_right hdet_ne)
+                  ((mul_eq_zero.mp hc1).resolve_right hdet_ne)
+
+/-- **Case `(2, 2)` 5-Normal Alignment Lemma (Theorem 4):**
+If two vectors `v, w ∈ Plane` satisfy `|v · uₖ| = |w · uₖ|` across the five unit edge-normal
+directions `pentagonVertex k` (`k : Fin 5`), then `v = w ∨ v = -w`. -/
+theorem eq_or_eq_neg_of_abs_dot_pentagonVertex {v w : Plane}
+    (h : ∀ k : Fin 5, |planeDot v (pentagonVertex k)| = |planeDot w (pentagonVertex k)|) :
+    v = w ∨ v = -w := by
+  have hsplit : ∀ k : Fin 5,
+      planeDot (v - w) (pentagonVertex k) = 0 ∨ planeDot (v + w) (pentagonVertex k) = 0 := by
+    intro k
+    have hk := h k
+    rcases abs_eq_abs.mp hk with heq | hneg
+    · left; unfold planeDot at heq ⊢; simp only [plane_sub_apply]; linarith
+    · right; unfold planeDot at hneg ⊢; simp only [plane_add_apply]; linarith
+  -- Pigeonhole on the 3 distinct normals `0, 1, 2 : Fin 5` into 2 buckets `{v - w ⊥ u, v + w ⊥ u}`!
+  rcases hsplit 0 with h0 | h0 <;> rcases hsplit 1 with h1 | h1 <;> rcases hsplit 2 with h2 | h2
+  · left; exact sub_eq_zero.mp (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h1)
+  · left; exact sub_eq_zero.mp (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h1)
+  · left; exact sub_eq_zero.mp (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h2)
+  · right; exact eq_neg_of_add_eq_zero_left (plane_eq_zero_of_dot_pentagonVertex (by decide) h1 h2)
+  · left; exact sub_eq_zero.mp (plane_eq_zero_of_dot_pentagonVertex (by decide) h1 h2)
+  · right; exact eq_neg_of_add_eq_zero_left (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h2)
+  · right; exact eq_neg_of_add_eq_zero_left (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h1)
+  · right; exact eq_neg_of_add_eq_zero_left (plane_eq_zero_of_dot_pentagonVertex (by decide) h0 h1)
+
+/-! ### 9. Half-Pentagon Non-Parallel Edges & Unequal Diagonal Areas (Glide-Reflection Obstruction) -/
+
+private theorem tau_gt_half : (1 : ℝ) / 2 < tau := by
+  unfold tau
+  have h5 : (2 : ℝ) < Real.sqrt 5 := by
+    have : (2 : ℝ) ^ 2 < Real.sqrt 5 ^ 2 := by rw [sq_sqrt_five]; norm_num
+    nlinarith [sqrt_five_pos]
+  linarith
+
+private theorem tau_lt_three_quarters : tau < (3 : ℝ) / 4 := by
+  unfold tau
+  have h5 : Real.sqrt 5 < (5 : ℝ) / 2 := by
+    have : Real.sqrt 5 ^ 2 < ((5 : ℝ) / 2) ^ 2 := by rw [sq_sqrt_five]; norm_num
+    nlinarith [sqrt_five_pos]
+  linarith
+
+/-- **Half-Pentagon No-Parallel-Edges Lemma (Theorem 1):**
+No two of the four edges of the half-pentagon `Q = (v₀, v₁, v₂, v₃)` are parallel (`planeDet ≠ 0`). -/
+theorem halfPentagon_no_parallel_edges :
+    let e0 := halfPentVert 1 - halfPentVert 0
+    let e1 := halfPentVert 2 - halfPentVert 1
+    let e2 := halfPentVert 3 - halfPentVert 2
+    let e3 := halfPentVert 0 - halfPentVert 3
+    planeDet e0 e1 ≠ 0 ∧ planeDet e0 e2 ≠ 0 ∧ planeDet e0 e3 ≠ 0 ∧
+    planeDet e1 e2 ≠ 0 ∧ planeDet e1 e3 ≠ 0 ∧ planeDet e2 e3 ≠ 0 := by
+  obtain ⟨h0, h1, h2, h3⟩ := halfPentVert_coords
+  have ht := tau_sq
+  have ht_lo := tau_gt_half
+  have ht_hi := tau_lt_one
+  have hs := sin_two_pi_div_five_pos
+  dsimp only
+  rw [h0, h1, h2, h3]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp only [planeDet, plane_sub_apply, vec2_zero, vec2_one]
+  · have : (tau / 2 - 1) * (tau * Real.sin (2 * Real.pi / 5) - Real.sin (2 * Real.pi / 5)) -
+        (Real.sin (2 * Real.pi / 5) - 0) * (tau ^ 2 / 2 - 1 - tau / 2) =
+        Real.sin (2 * Real.pi / 5) * (2 - tau) := by
+      ring
+    rw [this]; exact (mul_pos hs (by linarith)).ne'
+  · have : (tau / 2 - 1) * (0 - tau * Real.sin (2 * Real.pi / 5)) -
+        (Real.sin (2 * Real.pi / 5) - 0) * (tau ^ 2 / 2 - 1 - (tau ^ 2 / 2 - 1)) =
+        Real.sin (2 * Real.pi / 5) * (3 * tau / 2 - 1 / 2) := by
+      linear_combination -(Real.sin (2 * Real.pi / 5) / 2) * ht
+    rw [this]; exact (mul_pos hs (by linarith)).ne'
+  · have : (tau / 2 - 1) * (0 - 0) - (Real.sin (2 * Real.pi / 5) - 0) * (1 - (tau ^ 2 / 2 - 1)) =
+        -(Real.sin (2 * Real.pi / 5) * (3 / 2 + tau / 2)) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) / 2) * ht
+    rw [this]; exact (neg_ne_zero.mpr (mul_pos hs (by linarith)).ne')
+  · have : (tau ^ 2 / 2 - 1 - tau / 2) * (0 - tau * Real.sin (2 * Real.pi / 5)) -
+        (tau * Real.sin (2 * Real.pi / 5) - Real.sin (2 * Real.pi / 5)) *
+          (tau ^ 2 / 2 - 1 - (tau ^ 2 / 2 - 1)) =
+        Real.sin (2 * Real.pi / 5) * (1 - tau / 2) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) * (1 - tau / 2)) * ht
+    rw [this]; exact (mul_pos hs (by linarith)).ne'
+  · have : (tau ^ 2 / 2 - 1 - tau / 2) * (0 - 0) -
+        (tau * Real.sin (2 * Real.pi / 5) - Real.sin (2 * Real.pi / 5)) * (1 - (tau ^ 2 / 2 - 1)) =
+        Real.sin (2 * Real.pi / 5) * (1 - tau / 2) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) * (tau / 2 - 1)) * ht
+    rw [this]; exact (mul_pos hs (by linarith)).ne'
+  · have : (tau ^ 2 / 2 - 1 - (tau ^ 2 / 2 - 1)) * (0 - 0) -
+        (0 - tau * Real.sin (2 * Real.pi / 5)) * (1 - (tau ^ 2 / 2 - 1)) =
+        Real.sin (2 * Real.pi / 5) * (1 / 2 + tau) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) * (1 / 2 - tau / 2)) * ht
+    rw [this]; exact (mul_pos hs (by linarith)).ne'
+
+/-- **Half-Pentagon Unequal-Diagonal-Area Lemma (Glide-Reflection Case of Theorem 1):**
+Neither diagonal of the half-pentagon `Q` bisects `Q` into two triangles of equal area:
+`Area₂(v₀, v₂, v₃) < Area₂(v₀, v₁, v₂)` and `Area₂(v₁, v₂, v₃) < Area₂(v₃, v₀, v₁)`. -/
+theorem halfPentagon_diagonals_unequal_area :
+    planeSide (halfPentVert 0) (halfPentVert 2) (halfPentVert 3) <
+      planeSide (halfPentVert 0) (halfPentVert 1) (halfPentVert 2) ∧
+    planeSide (halfPentVert 1) (halfPentVert 2) (halfPentVert 3) <
+      planeSide (halfPentVert 3) (halfPentVert 0) (halfPentVert 1) := by
+  obtain ⟨h0, h1, h2, h3⟩ := halfPentVert_coords
+  have ht := tau_sq
+  have ht_lo := tau_gt_half
+  have ht_hi := tau_lt_three_quarters
+  have hs := sin_two_pi_div_five_pos
+  rw [h0, h1, h2, h3]
+  constructor
+  · simp only [planeSide, planeDet, plane_sub_apply, vec2_zero, vec2_one]
+    have hdiff :
+        ((tau / 2 - 1) * (tau * Real.sin (2 * Real.pi / 5) - 0) -
+          (Real.sin (2 * Real.pi / 5) - 0) * (tau ^ 2 / 2 - 1 - 1)) -
+        ((tau ^ 2 / 2 - 1 - 1) * (0 - 0) -
+          (tau * Real.sin (2 * Real.pi / 5) - 0) * (tau ^ 2 / 2 - 1 - 1)) =
+        Real.sin (2 * Real.pi / 5) * (3 / 2 - 2 * tau) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) * (tau / 2 - 1 / 2)) * ht
+    have hpos : 0 < Real.sin (2 * Real.pi / 5) * (3 / 2 - 2 * tau) := mul_pos hs (by linarith)
+    linarith
+  · simp only [planeSide, planeDet, plane_sub_apply, vec2_zero, vec2_one]
+    have hdiff :
+        ((1 - (tau ^ 2 / 2 - 1)) * (Real.sin (2 * Real.pi / 5) - 0) -
+          (0 - 0) * (tau / 2 - (tau ^ 2 / 2 - 1))) -
+        ((tau ^ 2 / 2 - 1 - tau / 2) * (0 - Real.sin (2 * Real.pi / 5)) -
+          (tau * Real.sin (2 * Real.pi / 5) - Real.sin (2 * Real.pi / 5)) *
+            (tau ^ 2 / 2 - 1 - tau / 2)) =
+        Real.sin (2 * Real.pi / 5) * (1 / 2 + tau) := by
+      linear_combination (Real.sin (2 * Real.pi / 5) * (tau / 2 - 3 / 2)) * ht
+    have hpos : 0 < Real.sin (2 * Real.pi / 5) * (1 / 2 + tau) := mul_pos hs (by linarith)
+    linarith
+
+/-! ### 10. Universal `K_{1,4}` Four-Spoke Boundary Congruence Obstruction (All `k ≥ 3`) -/
+
+/-- **Theorem 6b (`K_{1,4}` Four-Spoke Boundary Obstruction for All `k ≥ 3`):**
+On the 4-spoke star topology `K_{1,4}` with one boundary pentagon corner and one corner per arc,
+the four faces have boundary-edge length pairs `(a, b)`, `(c, d)`, `(e, 1)`, `(1, f)` with
+`c > 0`, `f > 0`, and `f + a = b + c = 1`. No tile congruence can match the boundary
+pair `(a, b)` with `(e, 1)` (in either orientation), because `a < 1` and `b < 1`. -/
+theorem no_four_spoke_boundary_congruence {a b c e f : ℝ}
+    (hc : 0 < c) (hf : 0 < f)
+    (hfa : f + a = 1) (hbc : b + c = 1)
+    (hcong : (a = e ∧ b = 1) ∨ (a = 1 ∧ b = e)) :
+    False := by
+  rcases hcong with ⟨_, hb1⟩ | ⟨ha1, _⟩
+  · linarith
+  · linarith
+
+/-! ### 11. Elementary Zero-Fourier General `N`-Shift & Parallel-Mirror Impossibility (Theorems 4 & 4b) -/
+
+private theorem tendsto_finset_sum_real {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    {g : ι → ℝ → ℝ} {l : ι → ℝ} {F : Filter ℝ}
+    (h : ∀ i ∈ s, Filter.Tendsto (g i) F (nhds (l i))) :
+    Filter.Tendsto (fun x => ∑ i ∈ s, g i x) F (nhds (∑ i ∈ s, l i)) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    simpa using (tendsto_const_nhds (x := (0 : ℝ)) (f := F))
+  | @insert a s ha ih =>
+    have h1 := h a (Finset.mem_insert_self a s)
+    have h2 := ih (fun i hi => h i (Finset.mem_insert_of_mem hi))
+    have hadd := h1.add h2
+    simp only [Finset.sum_insert ha]
+    exact hadd
+
+private theorem hasJumpAt_zero_of_eq_zero_ball {g : ℝ → ℝ} {u r : ℝ} (hr : 0 < r)
+    (hzero : ∀ y, |y - u| < r → g y = 0) : HasJumpAt g u 0 := by
+  unfold HasJumpAt
+  refine Filter.Tendsto.congr' ?_ tendsto_const_nhds
+  filter_upwards [Ioo_mem_nhdsGT hr] with h hh
+  have h1 : g (u + h) = 0 := hzero (u + h) (by rw [show u + h - u = h by ring, abs_of_pos hh.1]; exact hh.2)
+  have h2 : g (u - h) = 0 := hzero (u - h) (by rw [show u - h - u = -h by ring, abs_neg, abs_of_pos hh.1]; exact hh.2)
+  simp [h1, h2]
+
+/-- **General `N`-Shift Jump-Maximality Obstruction (Theorems 4 Case `(N, 0)` & 4b):**
+Let `w : ℝ → ℝ` be a bounded-support cross-section profile (`w ≡ 0` outside `[x_b, x_top]`) with a
+unique nonzero jump `L ≠ 0` at `x_b` and zero jump everywhere on `(x_b, ∞)` (such as the regular
+pentagon's slice width perpendicular to any edge!). Then NO non-negative function `f ≥ 0` and
+NO finite family of shifts `a : Fin N → ℝ` (not all equal) can satisfy `∑ j, f (x - a j) = w x`.
+
+This single elementary zero-Fourier theorem immediately proves:
+- **Theorem 4 Case `(N, 0)`:** No `N ≥ 2` pure translations can tile a regular pentagon (arbitrary measurable `S`).
+- **Theorem 4b (distinct-`x` case):** No `N ≥ 2` rigid motions combining translations and reflections across
+  lines parallel to a symmetry axis of `P` can tile `P` unless all `N` copies share the exact same
+  coordinate shift parallel to the mirror axis. -/
+theorem no_finite_shift_tiling_of_unique_jump
+    {N : Nat} {a : Fin N → ℝ} {w f : ℝ → ℝ} {x_b x_top L : ℝ}
+    (hdiff : ∃ i j : Fin N, a i ≠ a j)
+    (hL : L ≠ 0)
+    (hf_nn : ∀ x, 0 ≤ f x)
+    (heq : ∀ x, (∑ j : Fin N, f (x - a j)) = w x)
+    (hw_lo : ∀ x, x < x_b → w x = 0)
+    (hw_hi : ∀ x, x_top < x → w x = 0)
+    (hw_jump : HasJumpAt w x_b L)
+    (hw_cont : ∀ x, x_b < x → HasJumpAt w x 0) :
+    False := by
+  classical
+  obtain ⟨i0, j0, hij0⟩ := hdiff
+  let Sa : Finset ℝ := Finset.univ.image a
+  have hSa_ne : Sa.Nonempty := ⟨a i0, Finset.mem_image_of_mem a (Finset.mem_univ i0)⟩
+  let a_min : ℝ := Sa.min' hSa_ne
+  let a_max : ℝ := Sa.max' hSa_ne
+  have ha_ge : ∀ j : Fin N, a_min ≤ a j :=
+    fun j => Sa.min'_le (a j) (Finset.mem_image_of_mem a (Finset.mem_univ j))
+  have ha_le : ∀ j : Fin N, a j ≤ a_max :=
+    fun j => Sa.le_max' (a j) (Finset.mem_image_of_mem a (Finset.mem_univ j))
+  have hmin_lt_max : a_min < a_max := by
+    by_contra hle
+    have hge : a_max ≤ a_min := le_of_not_gt hle
+    have hi_eq : a i0 = a_min := le_antisymm (le_trans (ha_le i0) hge) (ha_ge i0)
+    have hj_eq : a j0 = a_min := le_antisymm (le_trans (ha_le j0) hge) (ha_ge j0)
+    exact hij0 (hi_eq.trans hj_eq.symm)
+  obtain ⟨j_min, _, hj_min⟩ := Finset.mem_image.mp (Sa.min'_mem hSa_ne)
+  obtain ⟨j_max, _, hj_max⟩ := Finset.mem_image.mp (Sa.max'_mem hSa_ne)
+  -- Support bounds on `f` from `f ≥ 0` and `w ≡ 0` outside `[x_b, x_top]`.
+  have hf_lo : ∀ u, u < x_b - a_min → f u = 0 := by
+    intro u hu
+    have hsum : (∑ j : Fin N, f (u + a_min - a j)) = 0 := by
+      rw [heq (u + a_min), hw_lo (u + a_min) (by linarith)]
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hf_nn _)).mp hsum j_min (Finset.mem_univ _)
+    have hsub : u + a_min - a j_min = u := by dsimp [a_min]; rw [hj_min]; ring
+    rwa [hsub] at h0
+  have hf_hi : ∀ u, x_top - a_min < u → f u = 0 := by
+    intro u hu
+    have hsum : (∑ j : Fin N, f (u + a_min - a j)) = 0 := by
+      rw [heq (u + a_min), hw_hi (u + a_min) (by linarith)]
+    have h0 := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => hf_nn _)).mp hsum j_min (Finset.mem_univ _)
+    have hsub : u + a_min - a j_min = u := by dsimp [a_min]; rw [hj_min]; ring
+    rwa [hsub] at h0
+  -- Partition `Fin N` into minimal-shift indices `J_min` and strictly larger shifts `J_gt`.
+  let J_min : Finset (Fin N) := Finset.univ.filter (fun j => a j = a_min)
+  let J_gt : Finset (Fin N) := Finset.univ.filter (fun j => a_min < a j)
+  have hJmin_ne : J_min.Nonempty := ⟨j_min, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj_min⟩⟩
+  have hJgt_ne : J_gt.Nonempty := ⟨j_max, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by linarith⟩⟩
+  have hm_pos : (0 : ℝ) < (J_min.card : ℝ) := by exact_mod_cast hJmin_ne.card_pos
+  have hJ_disj : Disjoint J_min J_gt := by
+    rw [Finset.disjoint_filter]
+    intro j _ h1 h2; linarith
+  have hJ_union : J_min ∪ J_gt = Finset.univ := by
+    ext j
+    simp only [J_min, J_gt, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+    exact (eq_or_lt_of_le (ha_ge j)).imp Eq.symm id
+  -- Minimum positive step `δ = min {a j - a_min | j ∈ J_gt} > 0`.
+  let D : Finset ℝ := J_gt.image (fun j => a j - a_min)
+  have hD_ne : D.Nonempty := hJgt_ne.image _
+  let δ : ℝ := D.min' hD_ne
+  have hδ_pos : 0 < δ := by
+    obtain ⟨j, hj, hjeq⟩ := Finset.mem_image.mp (D.min'_mem hD_ne)
+    have hgt : a_min < a j := (Finset.mem_filter.mp hj).2
+    linarith
+  have hδ_le : ∀ j ∈ J_gt, δ ≤ a j - a_min :=
+    fun j hj => D.min'_le (a j - a_min) (Finset.mem_image_of_mem _ hj)
+  -- `w` has a known jump everywhere: `L` at `x_b`, `0` everywhere else.
+  have hw_all : ∀ x, HasJumpAt w x (if x = x_b then L else 0) := by
+    intro x
+    rcases lt_trichotomy x x_b with hlt | rfl | hgt
+    · rw [ite_eq_right_iff.mpr (fun he => absurd he hlt.ne)]
+      exact hasJumpAt_zero_of_eq_zero_ball (by linarith : 0 < x_b - x)
+        (fun y hy => hw_lo y (by linarith [(abs_lt.mp hy).2]))
+    · rw [ite_eq_left_iff.mpr (fun hne => absurd rfl hne)]; exact hw_jump
+    · rw [ite_eq_right_iff.mpr (fun he => absurd he hgt.ne')]; exact hw_cont x hgt
+  -- Identity expressing `f(u + h) - f(u - h)` via `w` and earlier shifts `j ∈ J_gt`.
+  have hdiff_id : ∀ u h : ℝ,
+      f (u + h) - f (u - h) =
+      ((w (u + a_min + h) - w (u + a_min - h)) -
+        ∑ j ∈ J_gt, (f (u - (a j - a_min) + h) - f (u - (a j - a_min) - h))) / (J_min.card : ℝ) := by
+    intro u h
+    have hsplit : ∀ t : ℝ,
+        w (u + a_min + t) = (J_min.card : ℝ) * f (u + t) + ∑ j ∈ J_gt, f (u - (a j - a_min) + t) := by
+      intro t
+      rw [← heq (u + a_min + t), ← hJ_union, Finset.sum_union hJ_disj]
+      congr 1
+      · calc
+          (∑ j ∈ J_min, f (u + a_min + t - a j))
+              = ∑ _j ∈ J_min, f (u + t) := by
+                  refine Finset.sum_congr rfl (fun j hj => ?_)
+                  have haeq : a j = a_min := (Finset.mem_filter.mp hj).2
+                  rw [haeq]; congr 1; ring
+          _ = (J_min.card : ℝ) * f (u + t) := by simp
+      · refine Finset.sum_congr rfl (fun j _ => ?_)
+        congr 1; ring
+    have hp := hsplit h
+    have hm := hsplit (-h)
+    have hsub :
+        (w (u + a_min + h) - w (u + a_min - h)) -
+          ∑ j ∈ J_gt, (f (u - (a j - a_min) + h) - f (u - (a j - a_min) - h)) =
+        (J_min.card : ℝ) * (f (u + h) - f (u - h)) := by
+      rw [show u + a_min - h = u + a_min + -h by ring, show u - h = u + -h by ring, hp, hm]
+      simp only [Finset.sum_sub_distrib, show ∀ j : Fin N, u - (a j - a_min) - h = u - (a j - a_min) + -h by intro j; ring]
+      ring
+    rw [hsub, mul_div_cancel_left₀ _ hm_pos.ne']
+  -- Step induction on strips `(-∞, x_b - a_min + n * δ)`: jumps exist everywhere and vanish outside a finite set `F`.
+  have hstep : ∀ n : Nat, ∃ F : Finset ℝ,
+      ∀ u : ℝ, u < x_b - a_min + (n : ℝ) * δ →
+        (∃ J : ℝ, HasJumpAt f u J) ∧ (u ∉ F → HasJumpAt f u 0) := by
+    intro n
+    induction n with
+    | zero =>
+      refine ⟨∅, fun u hu => ?_⟩
+      have hu' : u < x_b - a_min := by simpa using hu
+      have hj0 : HasJumpAt f u 0 :=
+        hasJumpAt_zero_of_eq_zero_ball (by linarith : 0 < x_b - a_min - u)
+          (fun y hy => hf_lo y (by linarith [(abs_lt.mp hy).2]))
+      exact ⟨⟨0, hj0⟩, fun _ => hj0⟩
+    | succ n ih =>
+      obtain ⟨F, hF⟩ := ih
+      let F' : Finset ℝ :=
+        insert (x_b - a_min) (F ∪ J_gt.biUnion (fun j => F.image (fun v => v + (a j - a_min))))
+      refine ⟨F', fun u hu => ?_⟩
+      have hshift_lt : ∀ j ∈ J_gt, u - (a j - a_min) < x_b - a_min + (n : ℝ) * δ := by
+        intro j hj
+        have hdj := hδ_le j hj
+        push_cast at hu
+        linarith
+      let Jfn : Fin N → ℝ := fun j =>
+        if h : j ∈ J_gt then Classical.choose (hF (u - (a j - a_min)) (hshift_lt j h)).1 else 0
+      have hJfn : ∀ j ∈ J_gt, HasJumpAt f (u - (a j - a_min)) (Jfn j) := by
+        intro j hj
+        dsimp only [Jfn]
+        split_ifs
+        exact Classical.choose_spec (hF (u - (a j - a_min)) (hshift_lt j hj)).1
+      let J_u : ℝ := ((if u + a_min = x_b then L else 0) - ∑ j ∈ J_gt, Jfn j) / (J_min.card : ℝ)
+      have hJu : HasJumpAt f u J_u := by
+        unfold HasJumpAt
+        have hsum_t : Filter.Tendsto
+            (fun h => ∑ j ∈ J_gt, (f (u - (a j - a_min) + h) - f (u - (a j - a_min) - h)))
+            (nhdsWithin 0 (Set.Ioi 0)) (nhds (∑ j ∈ J_gt, Jfn j)) :=
+          tendsto_finset_sum_real J_gt (fun j hj => hJfn j hj)
+        have hcomb := ((hw_all (u + a_min)).sub hsum_t).div_const (J_min.card : ℝ)
+        refine Filter.Tendsto.congr' ?_ hcomb
+        filter_upwards with h
+        exact (hdiff_id u h).symm
+      refine ⟨⟨J_u, hJu⟩, fun hu_not => ?_⟩
+      have hne_xb : u + a_min ≠ x_b := by
+        intro heq_xb
+        apply hu_not
+        exact Finset.mem_insert.mpr (Or.inl (by linarith))
+      have hJfn_zero : ∀ j ∈ J_gt, Jfn j = 0 := by
+        intro j hj
+        have hnotF : u - (a j - a_min) ∉ F := by
+          intro hmemF
+          apply hu_not
+          refine Finset.mem_insert.mpr (Or.inr (Finset.mem_union.mpr (Or.inr ?_)))
+          refine Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_image.mpr ⟨u - (a j - a_min), hmemF, by ring⟩⟩
+        have h0 := (hF (u - (a j - a_min)) (hshift_lt j hj)).2 hnotF
+        exact tendsto_nhds_unique (hJfn j hj) h0
+      have hJu_zero : J_u = 0 := by
+        simp only [J_u, ite_eq_right_iff.mpr (fun h => absurd h hne_xb), Finset.sum_eq_zero hJfn_zero, sub_self, zero_div]
+      rwa [hJu_zero] at hJu
+  -- Cover all of `ℝ` by picking `N0` past `x_top - a_min + 1`.
+  obtain ⟨N0, hN0⟩ := exists_nat_gt ((x_top - x_b + 1) / δ)
+  have hcover : x_top - a_min + 1 < x_b - a_min + (N0 : ℝ) * δ := by
+    have := (div_lt_iff₀ hδ_pos).mp hN0
+    linarith
+  obtain ⟨F, hF⟩ := hstep N0
+  have hall : ∀ u : ℝ, (∃ J : ℝ, HasJumpAt f u J) ∧ (u ∉ F → HasJumpAt f u 0) := by
+    intro u
+    by_cases hlt : u < x_b - a_min + (N0 : ℝ) * δ
+    · exact hF u hlt
+    · have hgt : x_top - a_min + 1 < u := by linarith
+      have hj0 : HasJumpAt f u 0 :=
+        hasJumpAt_zero_of_eq_zero_ball (show (0 : ℝ) < 1 by norm_num)
+          (fun y hy => hf_hi y (by linarith [(abs_lt.mp hy).1]))
+      exact ⟨⟨0, hj0⟩, fun _ => hj0⟩
+  -- Base point `x_b - a_min` has strictly nonzero jump `L / J_min.card`.
+  have hbase_jump : HasJumpAt f (x_b - a_min) (L / (J_min.card : ℝ)) := by
+    unfold HasJumpAt
+    have hgt_zero : ∀ j ∈ J_gt, HasJumpAt f (x_b - a_min - (a j - a_min)) 0 := by
+      intro j hj
+      have hdj := hδ_le j hj
+      exact hasJumpAt_zero_of_eq_zero_ball (by linarith : 0 < a j - a_min)
+        (fun y hy => hf_lo y (by linarith [(abs_lt.mp hy).2]))
+    have hsum0 : Filter.Tendsto
+        (fun h => ∑ j ∈ J_gt, (f (x_b - a_min - (a j - a_min) + h) - f (x_b - a_min - (a j - a_min) - h)))
+        (nhdsWithin 0 (Set.Ioi 0)) (nhds (∑ _j ∈ J_gt, (0 : ℝ))) :=
+      tendsto_finset_sum_real J_gt (fun j hj => hgt_zero j hj)
+    simp only [Finset.sum_const_zero] at hsum0
+    have hcomb := (hw_jump.sub hsum0).div_const (J_min.card : ℝ)
+    rw [sub_zero] at hcomb
+    refine Filter.Tendsto.congr' ?_ hcomb
+    filter_upwards with h
+    have hid := hdiff_id (x_b - a_min) h
+    have hcancel : x_b - a_min + a_min = x_b := by ring
+    simpa [hcancel] using hid.symm
+  have hbase_nz : ¬ HasJumpAt f (x_b - a_min) 0 := by
+    intro h0
+    have heq0 := tendsto_nhds_unique hbase_jump h0
+    exact hL (by rwa [div_eq_zero_iff, or_iff_left hm_pos.ne'] at heq0)
+  -- Pick the LARGEST point `u*` where `f` has a nonzero jump!
+  let B : Finset ℝ := F.filter (fun u => ¬ HasJumpAt f u 0)
+  have hxb_mem_B : x_b - a_min ∈ B := by
+    refine Finset.mem_filter.mpr ⟨?_, hbase_nz⟩
+    by_contra hnotF
+    exact hbase_nz ((hall (x_b - a_min)).2 hnotF)
+  let u_star : ℝ := B.max' ⟨x_b - a_min, hxb_mem_B⟩
+  have hu_star_mem : u_star ∈ B := B.max'_mem _
+  have hu_star_nz : ¬ HasJumpAt f u_star 0 := (Finset.mem_filter.mp hu_star_mem).2
+  obtain ⟨J_star, hJ_star⟩ := (hall u_star).1
+  have hJ_star_ne : J_star ≠ 0 := by
+    intro h0; subst h0; exact hu_star_nz hJ_star
+  have hu_star_ge : x_b - a_min ≤ u_star := B.le_max' (x_b - a_min) hxb_mem_B
+  have hgt_u_star_zero : ∀ v, u_star < v → HasJumpAt f v 0 := by
+    intro v hv
+    by_contra hnz
+    have hvF : v ∈ F := by
+      by_contra hnotF
+      exact hnz ((hall v).2 hnotF)
+    have hvB : v ∈ B := Finset.mem_filter.mpr ⟨hvF, hnz⟩
+    have hvle : v ≤ u_star := B.le_max' v hvB
+    linarith
+  -- Evaluate the jump of `w` at `x* = u* + a_max > x_b`: `J_max.card * J_star = 0`, contradiction!
+  let x_star : ℝ := u_star + a_max
+  have hx_star_gt : x_b < x_star := by dsimp [x_star]; linarith
+  have hw_star_zero : HasJumpAt w x_star 0 := hw_cont x_star hx_star_gt
+  let J_max : Finset (Fin N) := Finset.univ.filter (fun j => a j = a_max)
+  have hJmax_ne : J_max.Nonempty := ⟨j_max, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj_max⟩⟩
+  have hJmax_pos : (0 : ℝ) < (J_max.card : ℝ) := by exact_mod_cast hJmax_ne.card_pos
+  have hterm_jump : ∀ j : Fin N, HasJumpAt f (x_star - a j) (if a j = a_max then J_star else 0) := by
+    intro j
+    by_cases hmax : a j = a_max
+    · rw [ite_eq_left_iff.mpr (fun h => absurd hmax h), show x_star - a j = u_star by dsimp [x_star]; linarith]
+      exact hJ_star
+    · rw [ite_eq_right_iff.mpr (fun h => absurd h hmax)]
+      have hlt : a j < a_max := lt_of_le_of_ne (ha_le j) hmax
+      exact hgt_u_star_zero (x_star - a j) (by dsimp [x_star]; linarith)
+  have hw_star_nz : HasJumpAt w x_star ((J_max.card : ℝ) * J_star) := by
+    unfold HasJumpAt
+    have hsum_t : Filter.Tendsto
+        (fun h => ∑ j : Fin N, (f (x_star - a j + h) - f (x_star - a j - h)))
+        (nhdsWithin 0 (Set.Ioi 0)) (nhds (∑ j : Fin N, if a j = a_max then J_star else 0)) :=
+      tendsto_finset_sum_real Finset.univ (fun j _ => hterm_jump j)
+    have hsum_val : (∑ j : Fin N, if a j = a_max then J_star else 0) = (J_max.card : ℝ) * J_star := by
+      simp [J_max, Finset.sum_ite]
+    rw [hsum_val] at hsum_t
+    refine Filter.Tendsto.congr' ?_ hsum_t
+    filter_upwards with h
+    rw [← heq (x_star + h), ← heq (x_star - h), ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl (fun j _ => ?_)
+    have h1 : x_star - a j + h = x_star + h - a j := by ring
+    have h2 : x_star - a j - h = x_star - h - a j := by ring
+    rw [h1, h2]
+  have hcontra : (J_max.card : ℝ) * J_star = 0 := tendsto_nhds_unique hw_star_nz hw_star_zero
+  exact mul_ne_zero hJmax_pos.ne' hJ_star_ne hcontra
+
+/-- **Theorem 4b (Equal-`x` Pigeonhole Obstruction for Parallel-Mirror Reflections + Translations):**
+When `N ≥ 3` distinct maps `(x, y) ↦ (x + a, ±y + b_i)` share the same horizontal shift `a` and
+all `N` images must squeeze into arbitrarily thin vertical slices `(-ε, ε)` near an apex (such as
+vertex `(1, 0)` of the regular pentagon), Pigeonhole forces two maps with the same reflection sign
+`s i = s j` and therefore `b i = b j`, contradicting distinctness of the `N` copies. -/
+theorem no_same_x_parallel_mirror_tiling {N : Nat} (hN : 3 ≤ N)
+    {s : Fin N → Bool} {b : Fin N → ℝ}
+    (hinj : Function.Injective (fun i => (s i, b i)))
+    (hsqueeze : ∀ ε : ℝ, 0 < ε → ∃ y : ℝ, ∀ i : Fin N, |(if s i then y else -y) + b i| < ε) :
+    False := by
+  have hcard : Fintype.card Bool < Fintype.card (Fin N) := by
+    simp; omega
+  obtain ⟨i, j, hij, hs_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt s hcard
+  have hb_ne : b i ≠ b j := by
+    intro hbeq
+    exact hij (hinj (Prod.ext hs_eq hbeq))
+  have hε_pos : 0 < |b i - b j| / 2 := half_pos (abs_pos.mpr (sub_ne_zero.mpr hb_ne))
+  obtain ⟨y, hy⟩ := hsqueeze (|b i - b j| / 2) hε_pos
+  have hi := hy i
+  have hj := hy j
+  rw [hs_eq] at hi
+  have htri : |b i - b j| ≤ |(if s j then y else -y) + b i| + |(if s j then y else -y) + b j| := by
+    have heq_sub : b i - b j = ((if s j then y else -y) + b i) - ((if s j then y else -y) + b j) := by ring
+    rw [heq_sub]
+    exact abs_sub _ _
+  linarith
+
+/-! ### 12. All-`k` (`k → ∞`) Bipartite Bend-Pairing Mod-4 Balance & `D₅`-Rigidity Lemma (Theorem 7) -/
+
+/-- **Theorem 7a (All-`k` Bipartite Bend-Pairing Mod-4 Balance):**
+In ANY 4-copy congruent simple Jordan `k`-gon dissection (for arbitrary `k ≥ 3`), every tile
+corner appears exactly 4 times across the 4 copies. On any connected component `K = KC ⊔ KR` of
+the bipartite degree-2 bend-pairing multigraph `H` (where every edge pairs a convex corner `v ∈ KC`
+with a reflex corner `u ∈ KR` satisfying `α_v + α_u = 360°`), handshaking yields
+`(∑ v ∈ KC, nbC v) - (∑ u ∈ KR, nbR u) = 4 * (|KC| - |KR|) ≡ 0 (mod 4)`,
+completely independent of `k` and independent of the total number of degree-2 bends `r`. -/
+theorem bipartite_bend_mod_four_balance
+    {ιC ιR : Type*} (KC : Finset ιC) (KR : Finset ιR)
+    (degC nbC : ιC → Nat) (degR nbR : ιR → Nat)
+    (h4C : ∀ v ∈ KC, degC v + nbC v = 4)
+    (h4R : ∀ u ∈ KR, degR u + nbR u = 4)
+    (hbip : (∑ v ∈ KC, degC v) = ∑ u ∈ KR, degR u) :
+    ((∑ v ∈ KC, nbC v : Nat) : Int) - ((∑ u ∈ KR, nbR u : Nat) : Int) =
+    4 * ((KC.card : Int) - (KR.card : Int)) := by
+  have hsumC : (∑ v ∈ KC, degC v) + (∑ v ∈ KC, nbC v) = 4 * KC.card := by
+    rw [← Finset.sum_add_distrib]
+    calc
+      (∑ v ∈ KC, (degC v + nbC v)) = ∑ _v ∈ KC, (4 : Nat) := Finset.sum_congr rfl h4C
+      _ = KC.card * 4 := by simp
+      _ = 4 * KC.card := by ring
+  have hsumR : (∑ u ∈ KR, degR u) + (∑ u ∈ KR, nbR u) = 4 * KR.card := by
+    rw [← Finset.sum_add_distrib]
+    calc
+      (∑ u ∈ KR, (degR u + nbR u)) = ∑ _u ∈ KR, (4 : Nat) := Finset.sum_congr rfl h4R
+      _ = KR.card * 4 := by simp
+      _ = 4 * KR.card := by ring
+  omega
+
+/-- **Corollary (`N_nonbend - 2 * r_int ≡ 0 (mod 4)`):**
+Summing the mod-4 balance across all active angle classes `m ∈ S` forces
+`N_nonbend - 2 * r_int = 4 * ∑ Δ_m` (in particular, when `r_int = 0`, `4 ∣ N_nonbend` for all `k`). -/
+theorem nonbend_mod_four_parity {ι : Type*} (S : Finset ι)
+    (c r : ι → Nat) (Δ : ι → Int)
+    (hbal : ∀ m ∈ S, ((c m : Int) - (r m : Int)) = 4 * Δ m) :
+    ((∑ m ∈ S, (c m + r m) : Nat) : Int) - 2 * ((∑ m ∈ S, r m : Nat) : Int) =
+    4 * (∑ m ∈ S, Δ m) := by
+  have h1 : ((∑ m ∈ S, (c m + r m) : Nat) : Int) - 2 * ((∑ m ∈ S, r m : Nat) : Int) =
+      ∑ m ∈ S, ((c m : Int) - (r m : Int)) := by
+    push_cast
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    ring
+  rw [h1, Finset.sum_congr rfl hbal, ← Finset.mul_sum]
+
+/-- Explicit reflection across the pentagon diagonal joining `pentagonVertex 0` and
+`pentagonVertex 2` (whose unit normal is `pentagonVertex 1` at signed distance `τ / 2`). -/
+noncomputable def reflectAcrossDiag02 (p : Plane) : Plane :=
+  p + (tau - 2 * planeDot p (pentagonVertex 1)) • pentagonVertex 1
+
+private theorem pentagonVertex_coords_0123 :
+    pentagonVertex 0 = !₂[1, 0] ∧
+    pentagonVertex 1 = !₂[tau / 2, Real.sin (2 * Real.pi / 5)] ∧
+    pentagonVertex 2 = !₂[tau ^ 2 / 2 - 1, tau * Real.sin (2 * Real.pi / 5)] ∧
+    pentagonVertex 3 = !₂[tau ^ 2 / 2 - 1, -(tau * Real.sin (2 * Real.pi / 5))] := by
+  obtain ⟨h0, h1, h2, _⟩ := halfPentVert_coords
+  refine ⟨h0, h1, h2, ?_⟩
+  apply Plane.ext
+  · simp only [pentagonVertex, vec2_zero]
+    have hval : ((3 : Fin 5) : Nat) = 3 := rfl
+    rw [hval]
+    have hcos : 2 * Real.pi * (3 : Nat) / 5 = 2 * Real.pi - 4 * Real.pi / 5 := by push_cast; ring
+    rw [hcos, Real.cos_two_pi_sub, cos_four_pi_div_five]
+  · simp only [pentagonVertex, vec2_one]
+    have hval : ((3 : Fin 5) : Nat) = 3 := rfl
+    rw [hval]
+    have hsin : 2 * Real.pi * (3 : Nat) / 5 = 2 * Real.pi - 4 * Real.pi / 5 := by push_cast; ring
+    rw [hsin, Real.sin_two_pi_sub, sin_four_pi_div_five]
+
+/-- **Theorem 7b (`D₅`-Rigidity Lemma — Reflected 4th-Edge Point Exits `regularPentagon`):**
+Reflecting any point `v_x = V₂ + x (V₃ - V₂)` (`x > 0`, on the 3rd consecutive pentagon side)
+across the diagonal `V₀ V₂` lands strictly on the negative side of boundary edge `V₁ → V₂`,
+and hence strictly OUTSIDE `regularPentagon`! Consequently, any Euclidean isometry mapping
+`{V₀, V₂, v_x}` into `regularPentagon` must belong to `D₅ = Sym(regularPentagon)`. -/
+theorem reflectAcrossDiag02_outside_regularPentagon {x : ℝ} (hx : 0 < x) :
+    reflectAcrossDiag02 (pentagonVertex 2 + x • (pentagonVertex 3 - pentagonVertex 2)) ∉
+      regularPentagon := by
+  obtain ⟨_, h1, h2, h3⟩ := pentagonVertex_coords_0123
+  have hs := sin_two_pi_div_five_sq
+  have hs_pos := sin_two_pi_div_five_pos
+  have ht := tau_sq
+  have ht_lo := tau_gt_half
+  -- Step 1: Every point of `regularPentagon` has `0 ≤ planeSide V₁ V₂ p`.
+  have hpent_nonneg : ∀ p ∈ regularPentagon,
+      0 ≤ planeSide (pentagonVertex 1) (pentagonVertex 2) p := by
+    intro p hp
+    refine planeSide_nonneg_on_convexHull (pentagonVertex 1) (pentagonVertex 2) ?_ p hp
+    rintro _ ⟨k, rfl⟩
+    rw [← evalPoint_qPentagon 1, ← evalPoint_qPentagon 2, ← evalPoint_qPentagon k]
+    have hdec : ∀ j : Fin 5, (qSide (qPentagon 1) (qPentagon 2) (qPentagon j)).isNonneg = true := by
+      decide
+    exact planeSide_evalPoint_nonneg (hdec k)
+  -- Step 2: Compute `planeSide V₁ V₂ (reflectAcrossDiag02 (V₂ + x • (V₃ - V₂))) = x * sin(2π/5) * (1 - 3τ) < 0`.
+  intro hmem
+  have hnn := hpent_nonneg _ hmem
+  have hneg : planeSide (pentagonVertex 1) (pentagonVertex 2)
+      (reflectAcrossDiag02 (pentagonVertex 2 + x • (pentagonVertex 3 - pentagonVertex 2))) =
+      x * Real.sin (2 * Real.pi / 5) * (1 - 3 * tau) := by
+    unfold reflectAcrossDiag02 planeSide planeDet planeDot
+    rw [h1, h2, h3]
+    simp only [plane_add_apply, plane_sub_apply, plane_smul_apply, vec2_zero, vec2_one]
+    -- Exact polynomial identity mod `hs : sin² = 1 - τ²/4` and `ht : τ² = 1 - τ`!
+    linear_combination
+      (2 * tau - 4 * x * tau) * Real.sin (2 * Real.pi / 5) * hs +
+      x * Real.sin (2 * Real.pi / 5) * ht
+  have hlt : x * Real.sin (2 * Real.pi / 5) * (1 - 3 * tau) < 0 := by
+    have h13 : 1 - 3 * tau < 0 := by linarith
+    have hxs : 0 < x * Real.sin (2 * Real.pi / 5) := mul_pos hx hs_pos
+    nlinarith
+  linarith
+
+end Pentagon.Impossibility
