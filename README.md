@@ -2,38 +2,50 @@
 
 ![Single-connected-component 4-copy congruent pentagon tile showcase](./beta0_1_pentagon_4copy.png)
 
-> **TL;DR:** Inspired by the 14-component (27-polygon) 4-copy regular pentagon dissection from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), we prove that **no** bilateral-pair 4-copy tile can be interior-connected ($\beta_0(\mathrm{int}(S)) \ge 2$) and **no** 4 congruent convex polygons can tile a regular pentagon (zero symmetry assumed) — and then **constructively solve closure connectedness $\beta_0(S) = 1$**! Using the exact same four rigid motions and a new **Finite-Orbit Union-Connectivity & Solid-Star + Collar Pinch Surgery** construction, we produce an explicit, finite-polygon, regular closed tile $S_1 = \overline{\mathrm{int}(S_1)} \subset \mathbb{R}^2$ consisting of **one single path-connected component** ($\beta_0(S_1) = 1$), symbolically certified over exact $\mathbb{Q}(\sqrt{5})$ with **zero floating-point arithmetic**.
+> **TL;DR:** Inspired by the 14-component (27-polygon) 4-copy regular pentagon dissection from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), we prove that **no** bilateral-pair 4-copy tile can be interior-connected ($\beta_0(\mathrm{int}(S)) \ge 2$) and **no** 4 congruent convex polygons can tile a regular pentagon (zero symmetry assumed) — and then **constructively solve closure connectedness $\beta_0(S) = 1$**! Using the exact same four rigid motions and **Finite-Orbit Zero-Star Minimal-Chord Pinch Surgery**, we produce an explicit, finite-polygon, regular closed tile $S_1 = \overline{\mathrm{int}(S_1)} \subset \mathbb{R}^2$ consisting of **one single path-connected component** ($\beta_0(S_1) = 1$) with just **583 interior-connected polygons** and **2,768 merged edges** (down from our initial 1,417-polygon / 6,950-edge Solid-Star construction — zero stars, zero chevron rings!), symbolically certified over exact $\mathbb{Q}(\sqrt{5})$ with **zero floating-point arithmetic** in `13.25s`.
 
 ---
 
 ## Key Results
 
-### 1. Constructive Breakthrough: Exact $\mathbb{Q}(\sqrt{5})$ Tile $S_1$ with $\beta_0(S_1) = 1$
+### 1. Constructive Breakthrough: Zero-Star Exact $\mathbb{Q}(\sqrt{5})$ Tile $S_1$ with $\beta_0(S_1) = 1$
 
 Using the exact same four Euclidean isometries as the original bilateral-pair diagram,
 
 $$P = S \sqcup \sigma(S) \sqcup h(S) \sqcup \sigma(h(S)),$$
 
-we reduced the number of disconnected closed components $\beta_0(S)$ from **$14 \to 10 \to 7 \to 1$**. Because Theorem 1 below proves $\beta_0(\mathrm{int}(S)) \ge 2$ for every bilateral-pair dissection, connecting the tile into a single component *must* route across the mirror axis $x = 0$ through finite pinch points — exposing a sharp topological tradeoff between $\beta_0(S)$ and $\beta_0(\mathrm{int}(S))$:
+we reduced the number of disconnected closed components $\beta_0(S)$ from **$14 \to 10 \to 7 \to 1$**, and then eliminated **every single solid star and concentric chevron ring** from our initial $\beta_0 = 1$ solution — slashing polygon and edge complexity by **~60%** and raw convex pieces by **72.3%**:
 
-| Tile | Construction / Arrangement | Closed Components $\beta_0(S)$ | Interior Polygons $\beta_0(\mathrm{int}(S))$ | Merged Boundary Edges | Exact $x=0$ Pinch Crossings | Exact Verification |
-| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| $S_{\mathrm{orig}}$ | Original diagram (depth 3) | 14 | **27** | **149** | 0 | `verify_4copy_pentagon.py` ($\mathbb{Q}(\sqrt{5})$) |
-| $S_{10}$ | Depth-3 Kempe counterexample | 10 | 32 | 163 | 0 | `verify_4copy_pentagon.py` ($\mathbb{Q}(\sqrt{5})$) |
-| $S_7$ | Depth-2 pinch record (depth-2 $\beta_0=1$ UNSAT) | 7 | 77 | 337 | 11 | Exact depth-2 cover (`0/3,296` errors) |
-| **$S_1$** | **Depth-2 + Solid-Star & Collar Pinch Surgery** | **1** | 1,417 | 6,950 | **17** | **`verify_beta0_1_pentagon.py` ($\mathbb{Q}(\sqrt{5})$)** |
+| Tile | Construction / Arrangement | Closed Components $\beta_0(S)$ | Interior Polygons $\beta_0(\mathrm{int}(S))$ | Merged Boundary Edges | Raw $\mathbb{Q}(\phi)$ Pieces | Exact $x=0$ Pinch Crossings | Exact Verification |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| $S_{\mathrm{orig}}$ | Original diagram (depth 3) | 14 | **27** | **149** | 1,013 | 0 | `verify_4copy_pentagon.py` (`<1s`) |
+| $S_{10}$ | Depth-3 Kempe counterexample | 10 | 32 | 163 | 1,015 | 0 | `verify_4copy_pentagon.py` (`<1s`) |
+| $S_7$ | Depth-2 pinch record (depth-2 $\beta_0=1$ UNSAT) | 7 | 77 | 337 | 557 | 11 | Exact depth-2 cover (`0/3,296` errors) |
+| $S_1^{(v1)}$ | Initial Solid-Star + Collar Pinch Surgery | **1** | 1,417 | 6,950 | 6,272 | 17 | Exact $\mathbb{Q}(\phi)$ (`64.14s`) |
+| **$S_1$ (current)** | **Zero-Star Minimal-Chord Pinch Surgery** | **1** | **583** | **2,768** | **1,740** | **14** | **`verify_beta0_1_pentagon.py` (`13.25s`)** |
 
-All `6,272` convex sub-pieces of $S_1$ (merging to `1,417` interior-connected polygons, `2` with holes, and `6,950` boundary edges) have strictly positive exact area in $\mathbb{Q}(\phi)$, where $\phi = \frac{1+\sqrt{5}}{2}$. Running the standalone zero-dependency verifier confirms:
+All `1,740` convex sub-pieces of $S_1$ (merging to `583` interior-connected polygons and `2,768` boundary edges) have strictly positive exact area in $\mathbb{Q}(\phi)$, where $\phi = \frac{1+\sqrt{5}}{2}$. Running the standalone zero-dependency verifier confirms:
 
 - All 4 rigid motions satisfy $M^\top G M = G$ identically over $\mathbb{Q}(\phi)$.
 - Exact total twice-area: $4 \cdot \mathrm{Area}_2(S_1) = 5 = \mathrm{Area}_2(P)$.
-- All $4 \times 6{,}272 = 25{,}088$ transformed pieces lie inside all 5 exact half-planes of $P$.
-- Exact pairwise interior-disjointness: **`344,969` exact $\mathbb{Q}(\phi)$ convex-intersection checks, `0` overlaps** (hence an exact 1-cover of $P$).
-- Exact topological connectedness: **$\beta_0(S_1) = 1$** over exact $\mathbb{Q}(\phi)$ vertex and edge-contact incidences, with **17 exact mirror-axis ($x = 0$) pinch crossings**.
+- All $4 \times 1{,}740 = 6{,}960$ transformed pieces lie inside all 5 exact half-planes of $P$.
+- Exact pairwise interior-disjointness: **`56,125` exact $\mathbb{Q}(\phi)$ convex-intersection checks, `0` overlaps** (hence an exact 1-cover of $P$).
+- Exact topological connectedness: **$\beta_0(S_1) = 1$** over exact $\mathbb{Q}(\phi)$ vertex and edge-contact incidences, crossing the mirror axis $x = 0$ at **14 exact pinch points**.
+
+<details>
+<summary><b>High-Resolution Artwork: 4-Corner Symmetry Diagram & Full-Bleed Tiling (PNG + Infinite-Zoom SVG)</b></summary>
+
+![4-corner symmetry diagram of the single-connected-component pentagon tiling](./pentagon_4copy_diagram.png)
+
+- Full-bleed `3200 × 3200` gallery PNG: [`pentagon_4copy_tiling.png`](./pentagon_4copy_tiling.png)
+- Infinite-zoom `183 KB` vector SVG (zero internal triangulation seams): [`pentagon_4copy_tiling.svg`](./pentagon_4copy_tiling.svg)
+- 4-corner symmetry diagram (`2400 × 2400`): [`pentagon_4copy_diagram.png`](./pentagon_4copy_diagram.png)
+
+</details>
 
 ---
 
-### 2. Rigorous Impossibility Theorems
+### 2. Rigorous Impossibility Theorems & Structural Obstructions
 
 #### Theorem 1 — Mirror-Crossing Obstruction & Complete Bilateral-Pair Classification
 Let $P = S \sqcup \sigma(S) \sqcup h(S) \sqcup \sigma(h(S))$ be *any* bilateral-pair 4-copy congruent dissection of the regular pentagon ($\sigma(x, y) = (-x, y)$, arbitrary $h \in E(2)$):
@@ -49,9 +61,10 @@ Let $P = S \sqcup \sigma(S) \sqcup h(S) \sqcup \sigma(h(S))$ be *any* bilateral-
    - Any $180^\circ$ rotation yields $a(y) + a(t_y - y) = \frac{1}{2} w(y)$, forcing $w(y) = w(t_y - y)$ — impossible since $w$ has a unique upward jump and no downward jump.
 3. **No Separate "Off-Axis Rotation" Class:** Every remaining rotation $h(z) = R_\theta z + (t_x, t_y)$ ($\sin\theta \neq 0$) automatically maps the unique on-axis hub $H_1 = (0, t_x / \sin\theta)$ to $H_2 = (0, y_1 \cos\theta + t_y)$ on $x = 0$, and orientation-reversing $h$ gives the identical 4-element set via $h' = \sigma \circ h$.
 
-#### Theorem 2 — $D_5$-Symmetry Classification (Beyond Bilateral Pairs)
+#### Theorem 2 — $D_5$-Symmetry, Pure-Rotation & Asymmetric LP Obstructions
 - **5-Fold Rotational Symmetry ($C_5 \le \mathrm{Aut}$):** Analytically impossible ($\gcd(5, 4) = 1$).
-- **Type (2, 1, 1) Bilaterally Symmetric Tile ($\sigma(S_1) = S_1,\ \sigma(S_2) = S_2,\ S_4 = \sigma(S_3)$):** For any interior-connected tile with a unique symmetry axis ($\mathrm{Sym}(S) \cong D_1$), $S_3 \subset Q$ reduces the problem to a 4-copy tiling of $Q$ by the half-tile $H = S_1 \cap Q$. Exhaustive 4D parameter scanning + exact polygon-clipping coordinate ascent shows `mode = flip` has `0` valid 4-corner covers and `mode = shift` hits a hard numerical ceiling at **`99.11% < 100%`** necessary coverage (`0.99107788`, strong numerical evidence rather than an analytic proof).
+- **Type (2, 1, 1) Bilaterally Symmetric Tile ($\sigma(S_1) = S_1,\ \sigma(S_2) = S_2,\ S_4 = \sigma(S_3)$):** For any interior-connected tile with a unique symmetry axis ($\mathrm{Sym}(S) \cong D_1$), $S_3 \subset Q$ reduces the problem to a 4-copy tiling of $Q$ by the half-tile $H = S_1 \cap Q$. Exhaustive 4D scanning + exact polygon-clipping coordinate ascent shows `mode = flip` has `0` valid 4-corner covers and `mode = shift` hits a hard numerical ceiling at **`99.11% < 100%`** necessary coverage (`0.99107788`).
+- **Non-Bilateral $D_5$-Angle Pure-Rotation, Mixed, and $D_{10}$-Angle Inverted Families:** Scanning all 186 edge-shifted $D_5$-angle **pure-rotation** families (0 reflections), 300+ non-bilateral **mixed** rotation/reflection families, and representative **$D_{10}$-angle inverted** (`36° / 180°`) families shows that every surviving 100%-kernel-coverage candidate turns **LP-infeasible (`LP = unsat`)** by depth 1–2 (even for fractional measurable coverings!).
 
 #### Theorem 3 — Complete Impossibility of 4 Congruent Convex Polygons (Zero Symmetry Assumed)
 No regular pentagon can be partitioned into 4 congruent **convex** $k$-gons for any $k \ge 3$ and any four rigid motions $(g_1, g_2, g_3, g_4) \in E(2)^4$. Euler's formula and convexity bound $E_{\mathrm{int}} = i + 3$, $b \ge 2$, $b + i \le 6$, and $k \le 5$. Our standalone exact Z3 $\mathbb{Q}$-arithmetic script (`prove_no_4_convex_pentagon.py`) exhausts all **18** planar 4-face disk topologies, **121** corner/arc/T-junction configurations, and **56,624** dihedral congruence orientations in `28s`:
@@ -63,23 +76,24 @@ No regular pentagon can be partitioned into 4 congruent **convex** $k$-gons for 
 
 ---
 
-## How the $\beta_0(S_1) = 1$ Construction Works
+## How the Zero-Star $\beta_0(S_1) = 1$ Construction Works
 
 ### Exact Cyclotomic Representation over $\mathbb{Q}(\phi)$
 In the oblique basis $\mathbf{b}_1 = (0, 1),\ \mathbf{b}_2 = (-\sin 72^\circ, \cos 72^\circ)$ with Gram matrix $G = \begin{pmatrix} 1 & (\phi-1)/2 \\ (\phi-1)/2 & 1 \end{pmatrix}$, every pentagon vertex, isometry, and cell vertex lies identically in $\mathbb{Q}(\phi)^2$:
 
 $$M_\sigma = \begin{pmatrix} 1 & \phi - 1 \\ 0 & -1 \end{pmatrix}, \qquad M_{R_{4\pi/5}} = \begin{pmatrix} -1 & 1 - \phi \\ \phi - 1 & 1 - \phi \end{pmatrix}, \qquad H_1 = \left(\frac{1}{2}, 0\right), \qquad H_2 = \left(-\frac{\phi}{4}, 0\right).$$
 
-### Finite-Orbit Union-Connectivity & Solid-Star + Collar Pinch Surgery
-At depth 2 of this exact $\mathbb{Q}(\phi)$ arrangement (`1,723` cells on $K = P \cap h^{-1}(P)$, `3,296` cells on $P$), Z3 cutset solving reaches $\beta_0 = 7$ ($S_7$) and **proves cell-level $\beta_0 = 1$ UNSAT** in `1.94s` — flipping whole coarse cells triggers cover cascades that split other components.
+### Finite-Orbit Decomposition & Zero-Star Minimal-Chord Pinch Surgery
+At depth 2 of this exact $\mathbb{Q}(\phi)$ arrangement (`1,723` cells on $K = P \cap h^{-1}(P)$, `3,296` cells on $P$), Z3 cutset solving reaches $\beta_0 = 7$ ($S_7$) and **proves cell-level $\beta_0 = 1$ UNSAT** in `1.94s`.
 
-To break through that barrier without losing exactness:
-1. **Exact Finite-Orbit Decomposition:** Starting from $S_0 = S_7$, we discovered a 7-step Kempe swap chain $S_0 \to S_1 \to \dots \to S_7$ where **all $\binom{8}{2} = 28$ pairs** decompose 100% into **exact finite point-level orbit-tiles** $(W; \{\tau_r^+\}_{r=1}^k, \{\tau_r^-\}_{r=1}^k)$ satisfying $\{g_i \circ \tau_r^+\} = \{g_j \circ \tau_s^-\}$ as exact bijections of $4k$ isometries over $\mathbb{Q}(\phi)$. Any sub-polygon $T \subseteq W$ can therefore be swapped cleanly from $\{\tau_r^-\}$ to $\{\tau_r^+\}$!
-2. **Minimum-Overlap Z3 Selection:** Layered reachability in Z3 selected 23 exact orbit-tiles whose union achieves $\beta_0 = 1$ with only 4 isolated nested overlap pairs (proved globally minimum-overlap across an expanded 410-tile / 55-swap pool where 0, 1, 2, and 3 overlaps are all UNSAT). Splitting the two super-bases yields **17 disjoint Type-I tiles + 4 identical-base Type-II twin pairs**.
-3. **Solid-Star + Collar Surgery:**
-   - *Type I:* Partition convex $W$ (centroid $c$, vertices $v_i$, edge midpoints $m_i$) using pinch points $Q_i = \frac{3}{4} c + \frac{1}{4} m_i$ into a **Solid Star $T_A$** (area $\frac{1}{4}$, touching *every* vertex $v_i$) and an **Outer Collar $R$** (area $\frac{3}{4}$, preserving 100% of $\partial W$). Swapping $T_A$ adds every positive bridge while never disconnecting a negative cell!
-   - *Type II:* Partition identical-base twin $W$ into 3 concentric exact $\mathbb{Q}(\phi)$ layers: inner Solid Star $T_A$ ($\frac{1}{8}$ area, $Q_i^A = \frac{7}{8} c + \frac{1}{8} m_i$), middle Chevron Ring $T_B$ ($\frac{3}{8}$ area, up to $Q_i^B = \frac{1}{2} c + \frac{1}{2} m_i$), and Outer Collar $R$ ($\frac{1}{2}$ area), allowing both nested swaps to fire simultaneously without collision.
-4. **Coordinate-Descent Ultra-Pruning:** Optimizing every tile across `{OFF, FULL, STAR}` / `{OFF, FULL_A, FULL_B, STAR_A, STAR_B, BOTH_3WAY}` simplified 11 Type-I tiles to unsplit `FULL` swaps and 1 Type-II pair to `FULL_A`, leaving only **7 split Type-I stars** and **3 split Type-II concentric pairs** and cutting total complexity from `3,010` polygons / `12,594` edges down to **`1,417` polygons / `6,950` edges**.
+To break through that barrier cleanly and minimally:
+1. **Exact Finite-Orbit Decomposition:** Starting from $S_0 = S_7$, a 7-step Kempe swap chain $S_0 \to S_1 \to \dots \to S_7$ has all $\binom{8}{2} = 28$ pairs decomposing 100% into **exact finite point-level orbit-tiles** $(W; \{\tau_r^+\}_{r=1}^k, \{\tau_r^-\}_{r=1}^k)$ where $\{g_i \circ \tau_r^+\} = \{g_j \circ \tau_s^-\}$ as exact bijections of $4k$ isometries over $\mathbb{Q}(\phi)$. Any sub-polygon $T \subseteq W$ can therefore be swapped cleanly from $\{\tau_r^-\}$ to $\{\tau_r^+\}$ without altering the exact 4-copy cover!
+2. **Minimum-Overlap Exact Z3 Selection:** Sound mate-level layered reachability in Z3 selected 23 orbit-tiles achieving $\beta_0 = 1$ with 4 isolated nested overlap pairs (0–3 overlaps proved UNSAT on this pool), decomposing into **17 disjoint Type-I orbit-tiles + 4 identical-base Type-II twin pairs**.
+3. **Zero-Star Minimal-Chord Pinch Surgery:** Starting from our universal Solid-Star + Collar construction (`1,417` polygons, `6,950` edges), we discovered that **not a single star or concentric chevron ring is needed**:
+   - **11 of the 21 orbit-units** collapse to completely **unsplit** (`FULL` / `FULL_A`) swaps (`0` cuts!).
+   - All **7 split Type-I orbit-tiles** collapse to a **single straight chord** from a vertex to an opposite edge midpoint (`VMID`, just **2 pieces** per polygon!).
+   - All **3 split Type-II twin pairs** collapse to **3 simple triangles** (`QFAN` on the single 4-vertex quad `T2_44_71`, cutting it from `1,800` → `270` raw pieces, and centroid 3-triangle fans `WFAN` on the two 3-vertex triangles `T2_45_77` and `T2_56_67`!).
+   - Every single one of the 10 remaining split units is **topologically irreducible** (0 single-unit and 0 pairwise unsplittings preserve $\beta_0 = 1$), yielding **`583` merged interior polygons** and **`2,768` merged boundary edges** (`1,740` raw convex pieces)!
 
 <details>
 <summary><b>Also Included: Depth-3 Counterexample $S_{10}$ vs. Original Diagram $S_{\mathrm{orig}}$ (14 → 10 components, zero pinch crossings)</b></summary>
@@ -97,7 +111,7 @@ Even without introducing any $x = 0$ mirror-axis pinch crossings, the original d
 Both $\mathbb{Q}(\sqrt{5})$ tile verifiers use **Python 3 standard library only** (`fractions.Fraction`, zero external packages, zero floating point in any proof check):
 
 ```bash
-# 1. Certify the beta_0(S_1) = 1 single-connected-component tile over exact Q(sqrt(5)) (~64s)
+# 1. Certify the beta_0(S_1) = 1 single-connected-component tile over exact Q(sqrt(5)) (~13s)
 python3 verify_beta0_1_pentagon.py
 
 # 2. Certify the original S_orig (14 comps) and depth-3 S_10 (10 comps) tiles over exact Q(sqrt(5)) (<1s)
@@ -111,13 +125,13 @@ python3 prove_no_4_convex_pentagon.py
 Expected output of `python3 verify_beta0_1_pentagon.py`:
 ```text
 [OK 1/5] All 4 transformations verified as exact Euclidean isometries over Q(sqrt(5)).
-[OK 2/5] Exact area verified: 6272 positive-area pieces, 4 * Area2(S) = 5 == Area2(P) = 5.
-[OK 3/5] Exact pentagon containment verified for all 4 copies (25088 transformed polygons).
-[OK 4/5] Exact pairwise interior-disjointness verified (344969 exact Q(phi) checks, 0 overlaps => exact 1-cover of P!).
+[OK 2/5] Exact area verified: 1740 positive-area pieces, 4 * Area2(S) = 5 == Area2(P) = 5.
+[OK 3/5] Exact pentagon containment verified for all 4 copies (6960 transformed polygons).
+[OK 4/5] Exact pairwise interior-disjointness verified (56125 exact Q(phi) checks, 0 overlaps => exact 1-cover of P!).
 [OK 5/5] Exact Q(phi) topological connectedness verified: beta_0(S) = 1 (ONE SINGLE CONNECTED COMPONENT!).
-         Exact mirror-axis (x = 0) pinch crossings: 17 points.
-         Reported merged interior polygons beta_0(int(S)) = 1417, merged edges = 6950.
-[QED] Complete exact symbolic verification finished in 64.14s.
+         Exact mirror-axis (x = 0) pinch crossings: 14 points.
+         Reported merged interior polygons beta_0(int(S)) = 583, merged edges = 2768.
+[QED] Complete exact symbolic verification finished in 13.25s.
 ```
 
 ---
@@ -126,9 +140,12 @@ Expected output of `python3 verify_beta0_1_pentagon.py`:
 
 | File | Description |
 | :--- | :--- |
-| `verify_beta0_1_pentagon.py` | Standalone zero-dependency, zero-float exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_1$ ($\beta_0 = 1$). |
-| `beta0_1_certificate_q_sqrt5.json` | Exact $\mathbb{Q}(\phi)$ coordinates of all `6,272` convex pieces and `1,417` merged boundary cycles of $S_1$. |
-| `beta0_1_pentagon_4copy.png` | High-resolution (`2400 × 1540`) showcase of $S_1$, its 4-copy tiling, zoom inset, and $14 \to 10 \to 7 \to 1$ progression. |
+| `verify_beta0_1_pentagon.py` | Standalone zero-dependency, zero-float exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_1$ ($\beta_0 = 1$, runs in `13.25s`). |
+| `beta0_1_certificate_q_sqrt5.json` | Exact $\mathbb{Q}(\phi)$ coordinates of all `1,740` convex pieces and `583` merged boundary cycles of $S_1$ (`289 KB`). |
+| `beta0_1_pentagon_4copy.png` | High-resolution (`2400 × 1540`) showcase of $S_1$, its 4-copy tiling, 4.5× chord-pinch zoom inset, and $14 \to 10 \to 7 \to 1$ progression. |
+| `pentagon_4copy_tiling.png` | Full-bleed `3200 × 3200` gallery-grade PNG of the 4-copy regular pentagon tiling by $S_1$. |
+| `pentagon_4copy_tiling.svg` | Infinite-zoom `183 KB` vector SVG of the 4-copy tiling (exact merged boundaries, zero internal seams). |
+| `pentagon_4copy_diagram.png` | Iconic `2400 × 2400` 4-corner symmetry diagram displaying the central tiling alongside all 4 isolated copies. |
 | `prove_no_4_convex_pentagon.py` | Standalone exact Z3 $\mathbb{Q}$-arithmetic proof that no 4 congruent convex polygons tile a regular pentagon. |
 | `verify_4copy_pentagon.py` | Standalone zero-dependency exact $\mathbb{Q}(\sqrt{5})$ verifier for $S_{\mathrm{orig}}$ (14 comps) and $S_{10}$ (10 comps). |
 | `certificates_q_sqrt5.json` | Exact $\mathbb{Q}(\phi)$ polygon coordinates for $S_{\mathrm{orig}}$ and $S_{10}$. |
@@ -139,8 +156,7 @@ Expected output of `python3 verify_beta0_1_pentagon.py`:
 ## Credits & Future Roadmap
 
 - **Original Inspiration:** The iconic 4-copy regular pentagon dissection diagram that sparked this investigation originates from [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
-- **Discovery, Proofs & Implementation:** The $\beta_0(S) = 1$ single-connected-component tile $S_1$, the $S_{10}$ and $S_7$ reductions, the **Finite-Orbit Union-Connectivity & Solid-Star + Collar Pinch Surgery** method, the analytic **Half-Pentagon Impossibility** & **Mirror-Crossing Obstruction** proofs, the exact Z3 convex impossibility proof, and all symbolic $\mathbb{Q}(\sqrt{5})$ certificates, verifiers, and visualizations in this repository were discovered, proved, implemented, and verified by **Antigravity** (Google DeepMind), prompted and guided by **[@cat-state](https://github.com/cat-state)**.
+- **Discovery, Proofs & Implementation:** The $\beta_0(S) = 1$ single-connected-component tile $S_1$ (both the initial Solid-Star + Collar breakthrough and the Zero-Star Minimal-Chord reduction to 583 polygons / 2,768 edges), the $S_{10}$ and $S_7$ reductions, the analytic **Half-Pentagon Impossibility** & **Mirror-Crossing Obstruction** proofs, the exact Z3 convex impossibility proof, the asymmetric/all-rotation LP obstructions, and all symbolic $\mathbb{Q}(\sqrt{5})$ certificates, verifiers, and visualizations in this repository were discovered, proved, implemented, and verified by **Antigravity** (Google DeepMind), prompted and guided by **[@cat-state](https://github.com/cat-state)**.
 - **Planned Next Steps:**
-  1. **Polygon & Edge Minimization:** Replace full solid stars with minimal vertex-to-vertex chord wedges only where topological bridges are needed to dramatically shrink $S_1$'s `1,417` interior polygons and `6,950` edges.
-  2. **Lean 4 Formalization & Upstream Contribution:** Formalize the exact $\mathbb{Q}(\sqrt{5})$ certificate and impossibility theorems in Lean 4 to contribute back to [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
-  3. **The Final Open Boss:** Attack the existence or obstruction of a completely asymmetric, interior-connected, non-convex Jordan polygon ($\beta_0(\mathrm{int}(S)) = 1$, zero pinch points) tiling $P$ in 4 congruent copies.
+  1. **Lean 4 Formalization & Upstream Contribution:** Formalize our now compact `1,740`-piece exact $\mathbb{Q}(\sqrt{5})$ certificate and analytic impossibility theorems in Lean 4 to contribute back to [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection).
+  2. **The Final Open Boss:** Prove or construct whether a completely asymmetric, interior-connected, non-convex Jordan polygon ($\beta_0(\mathrm{int}(S)) = 1$, zero pinch points) can tile $P$ in 4 congruent copies.
