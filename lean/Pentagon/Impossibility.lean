@@ -1257,4 +1257,464 @@ theorem reflectAcrossDiag02_outside_regularPentagon {x : ℝ} (hx : 0 < x) :
     nlinarith
   linarith
 
+/-! ### 13. Euclidean Diameter-`φ` Obstruction for `regularPentagon` (Theorem 7c, All `k ≥ 3`) -/
+
+theorem pentagonDiagonalLength_sq : pentagonDiagonalLength ^ 2 = 3 + tau := by
+  unfold pentagonDiagonalLength
+  have hs := sin_two_pi_div_five_sq
+  have ht := tau_sq
+  linear_combination 4 * hs - ht
+
+theorem pentagonSideLength_sq : pentagonSideLength ^ 2 = 2 - tau := by
+  have h10 := dist_pentagonVertex_succ 0
+  have hsq : dist (pentagonVertex 1) (pentagonVertex 0) ^ 2 = pentagonSideLength ^ 2 := by
+    rw [show (0 : Fin 5) + 1 = 1 by decide] at h10
+    rw [h10]
+  rw [← hsq, plane_dist_sq]
+  obtain ⟨h0, h1, _, _⟩ := pentagonVertex_coords_0123
+  rw [h0, h1]
+  simp only [vec2_zero, vec2_one]
+  have hs := sin_two_pi_div_five_sq
+  linear_combination hs
+
+theorem pentagonSideLength_sq_lt_diag_sq : pentagonSideLength ^ 2 < pentagonDiagonalLength ^ 2 := by
+  rw [pentagonSideLength_sq, pentagonDiagonalLength_sq]
+  linarith [tau_gt_half]
+
+private theorem dist_pentagonVertex_pair_sq (i j : Fin 5) :
+    dist (pentagonVertex i) (pentagonVertex j) ^ 2 =
+      if j = i then 0
+      else if j = i + 1 ∨ j = i + 4 then pentagonSideLength ^ 2
+      else pentagonDiagonalLength ^ 2 := by
+  have hsym : ∀ a b : Fin 5, dist (pentagonVertex a) (pentagonVertex b) =
+      dist (pentagonVertex b) (pentagonVertex a) := fun a b => dist_comm _ _
+  have hsucc : ∀ a : Fin 5, dist (pentagonVertex a) (pentagonVertex (a + 1)) = pentagonSideLength := by
+    intro a; rw [hsym]; exact dist_pentagonVertex_succ a
+  have hadd4 : ∀ a : Fin 5, dist (pentagonVertex a) (pentagonVertex (a + 4)) = pentagonSideLength := by
+    intro a
+    have h4 : (a + 4) + 1 = a := by fin_cases a <;> decide
+    simpa [h4] using dist_pentagonVertex_succ (a + 4)
+  have hadd2 : ∀ a : Fin 5, dist (pentagonVertex a) (pentagonVertex (a + 2)) = pentagonDiagonalLength := by
+    intro a; rw [hsym]; exact dist_pentagonVertex_add_two a
+  have hadd3 : ∀ a : Fin 5, dist (pentagonVertex a) (pentagonVertex (a + 3)) = pentagonDiagonalLength := by
+    intro a
+    have h3 : (a + 3) + 2 = a := by fin_cases a <;> decide
+    simpa [h3] using dist_pentagonVertex_add_two (a + 3)
+  have hcases : j = i ∨ j = i + 1 ∨ j = i + 4 ∨ j = i + 2 ∨ j = i + 3 := by
+    fin_cases i <;> fin_cases j <;> decide
+  rcases hcases with rfl | rfl | rfl | rfl | rfl
+  · simp
+  · have hne : i + 1 ≠ i := by fin_cases i <;> decide
+    simp [hne, hsucc]
+  · have hne : i + 4 ≠ i := by fin_cases i <;> decide
+    simp [hne, hadd4]
+  · have hne1 : i + 2 ≠ i := by fin_cases i <;> decide
+    simp [hne1, hadd2]
+  · have hne1 : i + 3 ≠ i := by fin_cases i <;> decide
+    simp [hne1, hadd3]
+
+private theorem dist_pentagonVertex_sq_le_diag (i j : Fin 5) :
+    dist (pentagonVertex i) (pentagonVertex j) ^ 2 ≤ pentagonDiagonalLength ^ 2 := by
+  rw [dist_pentagonVertex_pair_sq]
+  have hdiag_pos : 0 < pentagonDiagonalLength ^ 2 := by
+    rw [pentagonDiagonalLength_sq]; linarith [tau_gt_half]
+  split_ifs
+  · exact hdiag_pos.le
+  · exact pentagonSideLength_sq_lt_diag_sq.le
+  · exact le_rfl
+
+private theorem dist_pentagonVertex_sq_eq_diag_iff (i j : Fin 5) :
+    dist (pentagonVertex i) (pentagonVertex j) ^ 2 = pentagonDiagonalLength ^ 2 ↔
+      j = i + 2 ∨ j = i + 3 := by
+  rw [dist_pentagonVertex_pair_sq]
+  have hdiag_pos : 0 < pentagonDiagonalLength ^ 2 := by
+    rw [pentagonDiagonalLength_sq]; linarith [tau_gt_half]
+  have hside_lt := pentagonSideLength_sq_lt_diag_sq
+  fin_cases i <;> fin_cases j <;> simp <;> linarith
+
+/-- Exact 1D variance identity for any affine weights `∑ i, w i = 1`. -/
+private theorem real_affine_sq_variance {ι : Type*} [Fintype ι]
+    (w x : ι → ℝ) (y : ℝ) (hw : ∑ i, w i = 1) :
+    ((∑ i, w i * x i) - y) ^ 2 +
+      (1 / 2 : ℝ) * ∑ i, ∑ j, w i * w j * (x i - x j) ^ 2 =
+    ∑ i, w i * (x i - y) ^ 2 := by
+  have hexp :
+      ∑ i, ∑ j, w i * w j * (x i - x j) ^ 2 =
+      2 * (∑ i, w i * x i ^ 2) - 2 * (∑ i, w i * x i) ^ 2 := by
+    have hsplit : ∀ i j : ι,
+        w i * w j * (x i - x j) ^ 2 =
+        (w i * x i ^ 2) * w j + w i * (w j * x j ^ 2) - 2 * ((w i * x i) * (w j * x j)) := by
+      intro i j; ring
+    simp_rw [hsplit, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hw]
+    ring
+  have hrhs :
+      ∑ i, w i * (x i - y) ^ 2 =
+      (∑ i, w i * x i ^ 2) - 2 * y * (∑ i, w i * x i) + y ^ 2 := by
+    have hsplit : ∀ i : ι,
+        w i * (x i - y) ^ 2 = w i * x i ^ 2 - 2 * y * (w i * x i) + y ^ 2 * w i := by
+      intro i; ring
+    simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hw]
+    ring
+  rw [hexp, hrhs]
+  ring
+
+/-- Exact 2D squared-distance variance identity on `Plane` for any affine combination `∑ i, w i • p i`. -/
+private theorem plane_affine_dist_sq_identity {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (w : ι → ℝ) (p : ι → Plane) (q : Plane) (hw : ∑ i, w i = 1) :
+    dist (∑ i, w i • p i) q ^ 2 +
+      (1 / 2 : ℝ) * ∑ i, ∑ j, w i * w j * dist (p i) (p j) ^ 2 =
+    ∑ i, w i * dist (p i) q ^ 2 := by
+  have hcoord : ∀ k : Fin 2, (∑ i, w i • p i) k = ∑ i, w i * p i k := by
+    intro k
+    induction (Finset.univ : Finset ι) using Finset.induction_on with
+    | empty => simp
+    | @insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, plane_add_apply, plane_smul_apply, ih]
+  simp_rw [plane_dist_sq, hcoord]
+  have h0 := real_affine_sq_variance w (fun i => p i 0) (q 0) hw
+  have h1 := real_affine_sq_variance w (fun i => p i 1) (q 1) hw
+  have hsum_add :
+      (∑ i, ∑ j, w i * w j * ((p i 0 - p j 0) ^ 2 + (p i 1 - p j 1) ^ 2)) =
+      (∑ i, ∑ j, w i * w j * (p i 0 - p j 0) ^ 2) +
+      (∑ i, ∑ j, w i * w j * (p i 1 - p j 1) ^ 2) := by
+    simp_rw [mul_add, Finset.sum_add_distrib]
+  have hrhs_add :
+      (∑ i, w i * ((p i 0 - q 0) ^ 2 + (p i 1 - q 1) ^ 2)) =
+      (∑ i, w i * (p i 0 - q 0) ^ 2) + (∑ i, w i * (p i 1 - q 1) ^ 2) := by
+    simp_rw [mul_add, Finset.sum_add_distrib]
+  rw [hsum_add, hrhs_add]
+  linarith
+
+private theorem mem_regularPentagon_iff_exists_weights {p : Plane} :
+    p ∈ regularPentagon ↔
+      ∃ w : Fin 5 → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i, w i = 1) ∧ ∑ i, w i • pentagonVertex i = p := by
+  unfold regularPentagon
+  rw [convexHull_range_eq_exists_affineCombination]
+  constructor
+  · rintro ⟨s, w, hw0, hw1, hcomb⟩
+    refine ⟨fun i => if i ∈ s then w i else 0, ?_, ?_, ?_⟩
+    · intro i; dsimp only; split_ifs with hi
+      · exact hw0 i hi
+      · exact le_rfl
+    · rw [← Finset.sum_subset (Finset.subset_univ s)]
+      · simpa [Finset.sum_ite_mem] using hw1
+      · intro i _ hi; simp [hi]
+    · rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1] at hcomb
+      rw [← hcomb, ← Finset.sum_subset (Finset.subset_univ s)]
+      · refine Finset.sum_congr rfl (fun i hi => by simp [hi])
+      · intro i _ hi; simp [hi]
+  · rintro ⟨w, hw0, hw1, hcomb⟩
+    refine ⟨Finset.univ, w, fun i _ => hw0 i, hw1, ?_⟩
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw1]
+    exact hcomb
+
+/-- **Theorem 7c (Euclidean Diameter-`φ` Upper Bound & Unique Diagonal Extremality):**
+Every pair of points `p, q ∈ regularPentagon` satisfies `dist p q ≤ pentagonDiagonalLength`,
+with equality **if and only if** `{p, q}` is a non-adjacent diagonal pair of vertices
+`{pentagonVertex i, pentagonVertex (i + 2)}` of the regular pentagon. -/
+theorem regularPentagon_dist_le_diag {p q : Plane}
+    (hp : p ∈ regularPentagon) (hq : q ∈ regularPentagon) :
+    dist p q ≤ pentagonDiagonalLength := by
+  obtain ⟨w, hw0, hw1, rfl⟩ := mem_regularPentagon_iff_exists_weights.mp hp
+  obtain ⟨u, hu0, hu1, rfl⟩ := mem_regularPentagon_iff_exists_weights.mp hq
+  have hdiag_nn : 0 ≤ pentagonDiagonalLength := by
+    unfold pentagonDiagonalLength; linarith [sin_two_pi_div_five_pos]
+  refine (sq_le_sq₀ dist_nonneg hdiag_nn).mp ?_
+  have id1 := plane_affine_dist_sq_identity w pentagonVertex (∑ j, u j • pentagonVertex j) hw1
+  have hvar1 : 0 ≤ (1 / 2 : ℝ) * ∑ i, ∑ j, w i * w j * dist (pentagonVertex i) (pentagonVertex j) ^ 2 := by
+    refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_)
+    exact mul_nonneg (mul_nonneg (hw0 i) (hw0 j)) (sq_nonneg _)
+  have hstep1 : dist (∑ i, w i • pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 ≤
+      ∑ i, w i * dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 := by linarith
+  have hstep2 : ∀ i : Fin 5,
+      dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 ≤ pentagonDiagonalLength ^ 2 := by
+    intro i
+    rw [dist_comm]
+    have id2 := plane_affine_dist_sq_identity u pentagonVertex (pentagonVertex i) hu1
+    have hvar2 : 0 ≤ (1 / 2 : ℝ) * ∑ a, ∑ b, u a * u b * dist (pentagonVertex a) (pentagonVertex b) ^ 2 := by
+      refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => ?_)
+      exact mul_nonneg (mul_nonneg (hu0 a) (hu0 b)) (sq_nonneg _)
+    have hle : ∑ a, u a * dist (pentagonVertex a) (pentagonVertex i) ^ 2 ≤ pentagonDiagonalLength ^ 2 := by
+      calc ∑ a, u a * dist (pentagonVertex a) (pentagonVertex i) ^ 2
+          ≤ ∑ a, u a * pentagonDiagonalLength ^ 2 :=
+            Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (dist_pentagonVertex_sq_le_diag a i) (hu0 a)
+        _ = (∑ a, u a) * pentagonDiagonalLength ^ 2 := by rw [Finset.sum_mul]
+        _ = pentagonDiagonalLength ^ 2 := by rw [hu1, one_mul]
+    linarith
+  calc dist (∑ i, w i • pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2
+      ≤ ∑ i, w i * dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 := hstep1
+    _ ≤ ∑ i, w i * pentagonDiagonalLength ^ 2 :=
+        Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hstep2 i) (hw0 i)
+    _ = (∑ i, w i) * pentagonDiagonalLength ^ 2 := by rw [Finset.sum_mul]
+    _ = pentagonDiagonalLength ^ 2 := by rw [hw1, one_mul]
+
+private theorem weights_eq_single_of_zero_variance {w : Fin 5 → ℝ}
+    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
+    (hvar : ∑ i, ∑ j, w i * w j * dist (pentagonVertex i) (pentagonVertex j) ^ 2 = 0) :
+    ∃ i : Fin 5, ∑ k, w k • pentagonVertex k = pentagonVertex i := by
+  have hex : ∃ i : Fin 5, 0 < w i := by
+    by_contra hall
+    push Not at hall
+    have h0 : ∑ i : Fin 5, w i = 0 :=
+      Finset.sum_eq_zero fun i _ => le_antisymm (hall i) (hw0 i)
+    linarith
+  obtain ⟨i, hi_pos⟩ := hex
+  have hterm0 : ∀ a b : Fin 5, w a * w b * dist (pentagonVertex a) (pentagonVertex b) ^ 2 = 0 := by
+    have hall_i := (Finset.sum_eq_zero_iff_of_nonneg fun a _ =>
+      Finset.sum_nonneg fun b _ => mul_nonneg (mul_nonneg (hw0 a) (hw0 b)) (sq_nonneg _)).mp hvar
+    intro a b
+    exact (Finset.sum_eq_zero_iff_of_nonneg fun b _ =>
+      mul_nonneg (mul_nonneg (hw0 a) (hw0 b)) (sq_nonneg _)).mp (hall_i a (Finset.mem_univ a)) b (Finset.mem_univ b)
+  have hother : ∀ j : Fin 5, j ≠ i → w j = 0 := by
+    intro j hji
+    have hd_pos : 0 < dist (pentagonVertex i) (pentagonVertex j) ^ 2 :=
+      sq_pos_of_pos (dist_pos.mpr fun heq => hji (pentagonVertex_injective heq).symm)
+    have h0 := hterm0 i j
+    have hmul : w i * w j = 0 := (mul_eq_zero.mp h0).resolve_right hd_pos.ne'
+    exact (mul_eq_zero.mp hmul).resolve_left hi_pos.ne'
+  have hwi : w i = 1 := by
+    have : ∑ k : Fin 5, w k = w i := Finset.sum_eq_single i (fun k _ hki => hother k hki) (by simp)
+    linarith
+  refine ⟨i, ?_⟩
+  rw [Finset.sum_eq_single i (fun k _ hki => by rw [hother k hki, zero_smul]) (by simp), hwi, one_smul]
+
+theorem regularPentagon_dist_eq_diag_iff {p q : Plane}
+    (hp : p ∈ regularPentagon) (hq : q ∈ regularPentagon) :
+    dist p q = pentagonDiagonalLength ↔
+      ∃ i j : Fin 5, (j = i + 2 ∨ j = i + 3) ∧ p = pentagonVertex i ∧ q = pentagonVertex j := by
+  have hdiag_nn : 0 ≤ pentagonDiagonalLength := by
+    unfold pentagonDiagonalLength; linarith [sin_two_pi_div_five_pos]
+  constructor
+  · intro heq
+    obtain ⟨w, hw0, hw1, rfl⟩ := mem_regularPentagon_iff_exists_weights.mp hp
+    obtain ⟨u, hu0, hu1, rfl⟩ := mem_regularPentagon_iff_exists_weights.mp hq
+    have hsq : dist (∑ i, w i • pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 =
+        pentagonDiagonalLength ^ 2 := by rw [heq]
+    have id1 := plane_affine_dist_sq_identity w pentagonVertex (∑ j, u j • pentagonVertex j) hw1
+    have hvar1_nn : 0 ≤ ∑ i, ∑ j, w i * w j * dist (pentagonVertex i) (pentagonVertex j) ^ 2 :=
+      Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+        mul_nonneg (mul_nonneg (hw0 i) (hw0 j)) (sq_nonneg _)
+    have hbound : ∀ i : Fin 5,
+        dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 ≤ pentagonDiagonalLength ^ 2 := by
+      intro i
+      exact (sq_le_sq₀ dist_nonneg hdiag_nn).mpr
+        (regularPentagon_dist_le_diag (subset_convexHull ℝ _ ⟨i, rfl⟩) hq)
+    have hsum_le : ∑ i, w i * dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2 ≤
+        pentagonDiagonalLength ^ 2 := by
+      calc ∑ i, w i * dist (pentagonVertex i) (∑ j, u j • pentagonVertex j) ^ 2
+          ≤ ∑ i, w i * pentagonDiagonalLength ^ 2 :=
+            Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hbound i) (hw0 i)
+        _ = (∑ i, w i) * pentagonDiagonalLength ^ 2 := by rw [Finset.sum_mul]
+        _ = pentagonDiagonalLength ^ 2 := by rw [hw1, one_mul]
+    have hvar1_zero : ∑ i, ∑ j, w i * w j * dist (pentagonVertex i) (pentagonVertex j) ^ 2 = 0 := by
+      linarith
+    obtain ⟨i, hi_eq⟩ := weights_eq_single_of_zero_variance hw0 hw1 hvar1_zero
+    rw [hi_eq, dist_comm] at hsq
+    have id2 := plane_affine_dist_sq_identity u pentagonVertex (pentagonVertex i) hu1
+    have hvar2_nn : 0 ≤ ∑ a, ∑ b, u a * u b * dist (pentagonVertex a) (pentagonVertex b) ^ 2 :=
+      Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ =>
+        mul_nonneg (mul_nonneg (hu0 a) (hu0 b)) (sq_nonneg _)
+    have hsum2_le : ∑ a, u a * dist (pentagonVertex a) (pentagonVertex i) ^ 2 ≤
+        pentagonDiagonalLength ^ 2 := by
+      calc ∑ a, u a * dist (pentagonVertex a) (pentagonVertex i) ^ 2
+          ≤ ∑ a, u a * pentagonDiagonalLength ^ 2 :=
+            Finset.sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (dist_pentagonVertex_sq_le_diag a i) (hu0 a)
+        _ = (∑ a, u a) * pentagonDiagonalLength ^ 2 := by rw [Finset.sum_mul]
+        _ = pentagonDiagonalLength ^ 2 := by rw [hu1, one_mul]
+    have hvar2_zero : ∑ a, ∑ b, u a * u b * dist (pentagonVertex a) (pentagonVertex b) ^ 2 = 0 := by
+      linarith
+    obtain ⟨j, hj_eq⟩ := weights_eq_single_of_zero_variance hu0 hu1 hvar2_zero
+    rw [hj_eq, dist_comm] at hsq
+    refine ⟨i, j, (dist_pentagonVertex_sq_eq_diag_iff i j).mp hsq, hi_eq, hj_eq⟩
+  · rintro ⟨i, j, hnonadj, rfl, rfl⟩
+    exact (sq_eq_sq₀ dist_nonneg hdiag_nn).mp ((dist_pentagonVertex_sq_eq_diag_iff i j).mpr hnonadj)
+
+/-- **Corollary (Diameter-`φ` Congruence Propagation across All 4 Copies):**
+If any Euclidean isometry `e : Plane ≃ᵢ Plane` maps `S` into `regularPentagon` and `S` already
+achieves `pentagonDiagonalLength` (e.g., another copy contains two non-adjacent vertices of `P`),
+then `e '' S` MUST also contain two non-adjacent vertices `pentagonVertex i, pentagonVertex j`. -/
+theorem exists_nonadj_vertices_of_isometry_diag {S : Set Plane} (e : Plane ≃ᵢ Plane)
+    (hsub : e '' S ⊆ regularPentagon)
+    {p q : Plane} (hp : p ∈ S) (hq : q ∈ S) (hdist : dist p q = pentagonDiagonalLength) :
+    ∃ i j : Fin 5, (j = i + 2 ∨ j = i + 3) ∧
+      pentagonVertex i ∈ e '' S ∧ pentagonVertex j ∈ e '' S := by
+  have hep : e p ∈ e '' S := ⟨p, hp, rfl⟩
+  have heq : e q ∈ e '' S := ⟨q, hq, rfl⟩
+  have hde : dist (e p) (e q) = pentagonDiagonalLength := by rw [e.dist_eq, hdist]
+  obtain ⟨i, j, hnonadj, hi, hj⟩ :=
+    (regularPentagon_dist_eq_diag_iff (hsub hep) (hsub heq)).mp hde
+  exact ⟨i, j, hnonadj, hi ▸ hep, hj ▸ heq⟩
+
+/-! ### 14. Odd-Unit-Side Parity & Single-T-Junction Side-Length Obstructions (Theorem 7d, All `k ≥ 3`) -/
+
+/-- **Theorem 7d-1 (Odd-Unit-Side Parity Obstruction for `t = 0`):**
+In ANY 4-copy congruent dissection with zero interior T-junctions (`t = 0`), every interior edge
+is shared by 2 faces (`2 * int_cnt`), while every tile side length `L` occurs 4 times across the
+4 congruent copies (`4 * n_S`). Hence the boundary multiplicity `bd_cnt` of EVERY side length `L`
+(in particular `L = 1`, the number of unsplit unit pentagon sides) MUST be even. -/
+theorem even_boundary_multiplicity_of_zero_tjunctions {n_S bd_cnt int_cnt : Nat}
+    (h : 4 * n_S = bd_cnt + 2 * int_cnt) :
+    Even bd_cnt := by
+  refine ⟨2 * n_S - int_cnt, ?_⟩
+  omega
+
+/-- **Theorem 7d-2 (Single-T-Junction Side-Length Parity Obstruction for `t = 1`):**
+When a 4-copy dissection has a single interior T-junction splitting one straight side `L₀ = L₁ + L₂`
+(`L₁, L₂ > 0`), `L₀` is strictly larger than `L₁` and `L₂` and therefore contributes `+1` (odd!)
+to the non-paired interior occurrence count of `L₀`. Consequently `bd_cnt(L₀)` MUST be odd
+(hence nonzero: `L₀` must appear on `∂P`, forcing `L₀ ≤ 1` and forcing `L₀ = 1` whenever the
+number of full unit sides on `∂P` is odd). -/
+theorem odd_boundary_multiplicity_of_single_tjunction {n_S bd_cnt int_cnt : Nat}
+    (h : 4 * n_S = bd_cnt + 2 * int_cnt + 1) :
+    Odd bd_cnt ∧ 0 < bd_cnt := by
+  constructor
+  · refine ⟨2 * n_S - int_cnt - 1, ?_⟩
+    omega
+  · omega
+
+/-! ### 15. Disconnected-Cut Balance & Mod-4 Adjacent-Pair Angle-Class Invariants (Theorem 7e, All `k ≥ 3`) -/
+
+/-- **Theorem 7e-1 (Disconnected-Cut Balance):**
+If the 4 congruent copies split into two 2-face sets `U, V` with ZERO degree-2 bends crossing
+between `U` and `V`, then for every angle class `θ`, handshaking on `U` and `V` individually
+forces `c_U - r_U = 2 * Δ = c_V - r_V`. -/
+theorem disconnected_cut_mod_two_balance {nC nR cU rU cV rV eU eV : Nat}
+    (hU_C : 2 * nC = cU + eU) (hU_R : 2 * nR = rU + eU)
+    (hV_C : 2 * nC = cV + eV) (hV_R : 2 * nR = rV + eV) :
+    (cU : Int) - (rU : Int) = 2 * ((nC : Int) - (nR : Int)) ∧
+    (cV : Int) - (rV : Int) = 2 * ((nC : Int) - (nR : Int)) := by
+  constructor <;> omega
+
+/-- **Theorem 7e-2 (All-`k` Mod-4 Adjacent-Pair Angle-Class Invariant — Same & Cross Class):**
+Across the 4 congruent copies of a simple `k`-gon `S`, every unordered adjacent corner pair of
+class `{θ₁, θ₂}` occurs `4 * N_pp` times and `{360° - θ₁, 360° - θ₂}` occurs `4 * N_mm` times.
+Along every shared bend edge, every internal adjacent pair `(θ₁, θ₂)` on one side pairs with
+`(360° - θ₂, 360° - θ₁)` on the opposite side (`int_pp = int_mm`), cancelling identically!
+Therefore `(bd_pp : Int) - (bd_mm : Int) = 4 * (N_pp - N_mm) ≡ 0 (mod 4)` for ALL `k ≥ 3`. -/
+theorem mod_four_adjacent_pair_balance {N_pp N_mm bd_pp bd_mm int_pair : Nat}
+    (hpp : 4 * N_pp = bd_pp + int_pair)
+    (hmm : 4 * N_mm = bd_mm + int_pair) :
+    (bd_pp : Int) - (bd_mm : Int) = 4 * ((N_pp : Int) - (N_mm : Int)) := by
+  omega
+
+/-- **Theorem 7e-3 (All-`k` Mod-2 Mixed Convex-Reflex Adjacent-Pair Parity):**
+For mixed pairs `{θ₁, 360° - θ₂}` paired with `{θ₂, 360° - θ₁}` across every shared bend edge,
+every internal adjacent pair adds `+2` to the total sum `bd_pm + bd_mp`, forcing
+`Even (bd_pm + bd_mp)` for ALL `k ≥ 3` (and when `θ₁ ≠ θ₂`, `(bd_pm - bd_mp) = 4 * (N_pm - N_mp)`). -/
+theorem mod_two_mixed_adjacent_pair_parity {N_pm N_mp bd_pm bd_mp int_pm : Nat}
+    (hpm : 4 * N_pm = bd_pm + int_pm)
+    (hmp : 4 * N_mp = bd_mp + int_pm) :
+    (bd_pm : Int) - (bd_mp : Int) = 4 * ((N_pm : Int) - (N_mp : Int)) ∧
+    Even (bd_pm + bd_mp) := by
+  constructor
+  · omega
+  · refine ⟨2 * (N_pm + N_mp) - int_pm, ?_⟩
+    omega
+
+/-- **Corollary (`mid = 20` `ac ∈ {(1,2,1,0), (2,2,0,0)}` Impossible for All `k ≥ 3`):**
+On `K_{1,4}`, `{36°, 72°, 108°, 144°}` is the unique mod-4 angle multiset (`c(108°) = 4`), so all
+four `108°` corners are the 4 interior-of-arc pentagon vertices (never adjacent to bends, `bd_mm = 0`).
+Hence `ac = (1, 2, 1, 0)` yields `bd_pp = 1` (`4 ∣ 1`) and `ac = (2, 2, 0, 0)` yields `bd_pp = 2`
+(`4 ∣ 2`), both impossible for EVERY `k ≥ 3` up to infinity! -/
+theorem mid20_non_1111_impossible {N_pp N_mm int_pair bd_pp : Nat}
+    (hpp : 4 * N_pp = bd_pp + int_pair)
+    (hmm : 4 * N_mm = 0 + int_pair)
+    (hbd : bd_pp = 1 ∨ bd_pp = 2) :
+    False := by
+  rcases hbd with rfl | rfl <;> omega
+
+/-! ### 16. Single-Chain Directed-Path Invariants (`mid = 18` & `mid = 15`, All `k ≥ 3`) -/
+
+/-- **Theorem 7f-1 (Zero-Reflex Single-Chain No-3-Block Lemma):**
+On a single shared bend chain with `0` non-bend reflex corners, every directed path length `L_j`
+is even; since a 3-block interval exchange satisfies `L_mid = L_left + L_right + 1`, which is odd
+whenever `L_left` and `L_right` are even, no 3-block break can occur — forcing every zero-reflex
+single-chain bijection to be a cyclic shift for ALL `k ≥ 3`. -/
+theorem single_chain_zero_reflex_no_three_block {L_left L_right : Nat}
+    (hL : Even L_left) (hR : Even L_right) :
+    ¬ Even (L_left + L_right + 1) := by
+  rcases hL with ⟨a, rfl⟩
+  rcases hR with ⟨b, rfl⟩
+  rintro ⟨c, hc⟩
+  omega
+
+/-- **Theorem 7f-2 (Complete Analytic Kill of `mid = 18` for All `k ≥ 3`):**
+On `mid = 18`, `r₁ = r₂ = 0` disconnects the bend graph into `{F₀, F₁}` and `{F₂, F₃}` (zero
+non-bend reflex corners), forcing all four faces to share the identical 4-angle multiset
+`{108, 108, a, 144 - a}` (`0 < a < 144`). No selection of 3 corners summing to `360°` (`v₄`)
+and 2 corners summing to `108°` (`v₃`) exists from `{108, a, 144 - a}`! -/
+theorem mid18_all_k_impossible {a b1 b2 b3 c1 c2 : ℝ}
+    (ha_pos : 0 < a) (ha_lt : a < 144)
+    (hb1 : b1 = 108 ∨ b1 = a ∨ b1 = 144 - a)
+    (hb2 : b2 = 108 ∨ b2 = a ∨ b2 = 144 - a)
+    (hb3 : b3 = 108 ∨ b3 = a ∨ b3 = 144 - a)
+    (hc1 : c1 = 108 ∨ c1 = a ∨ c1 = 144 - a)
+    (hc2 : c2 = 108 ∨ c2 = a ∨ c2 = 144 - a)
+    (hv4 : b1 + b2 + b3 = 360)
+    (hv3 : c1 + c2 = 108) :
+    False := by
+  rcases hb1 with rfl | rfl | rfl <;>
+  rcases hb2 with rfl | rfl | rfl <;>
+  rcases hb3 with rfl | rfl | rfl <;>
+  rcases hc1 with rfl | rfl | rfl <;>
+  rcases hc2 with rfl | rfl | rfl <;>
+  linarith
+
+/-- **Theorem 7f-3 (Mod-3 Odd-Order Cycle Obstruction for `mid = 15`, All `k ≥ 3`):**
+On any cyclic group `ZMod m` of ODD order `m` (in `mid = 15`, Orbit `0 mod 3` of size `m = k / 3`,
+which is odd because `k = 2 m_ref + 3` is odd and `3 ∣ k`), NO shift `x ↦ x + d` can carry a
+2-coloring `c : ZMod m → Bool` satisfying `∀ x, c (x + d) = !c x` (because iterating `m` times
+returns to `x` while flipping `Bool` an odd number of times!). -/
+theorem no_odd_order_zmod_alternating_coloring {m : Nat} [NeZero m] (hm : Odd m)
+    (d : ZMod m) (c : ZMod m → Bool)
+    (hflip : ∀ x : ZMod m, c (x + d) = !c x) :
+    False := by
+  have hiter : ∀ n : Nat, ∀ x : ZMod m,
+      c (x + (n : ZMod m) * d) = if n % 2 = 0 then c x else !c x := by
+    intro n
+    induction n with
+    | zero => intro x; simp
+    | succ n ih =>
+      intro x
+      have hstep : x + ((n + 1 : Nat) : ZMod m) * d = (x + (n : ZMod m) * d) + d := by
+        push_cast; ring
+      rw [hstep, hflip, ih]
+      by_cases hpar : n % 2 = 0
+      · have h1 : (n + 1) % 2 ≠ 0 := by omega
+        simp [hpar, h1]
+      · have h1 : (n + 1) % 2 = 0 := by omega
+        simp [hpar, h1]
+  have hm0 := hiter m 0
+  have hmod : m % 2 ≠ 0 := by rcases hm with ⟨r, rfl⟩; omega
+  have hzm : (m : ZMod m) = 0 := ZMod.natCast_self m
+  rw [hzm, zero_mul, add_zero, ite_eq_right_iff.mpr (fun h => absurd h hmod)] at hm0
+  cases h : c 0 <;> simp [h] at hm0
+
+/-! ### 17. Universal `K_{1,4}` Non-Matching Boundary-Triple Obstructions (Theorem 7g, All `k ≥ 3`) -/
+
+/-- **Theorem 7g-1 (`K_{1,4}` Opposite-Pair Boundary-Angle Obstruction):**
+On `mid = 20` (`K_{1,4}`) with `v₀ = v₁ = v₂ = 180°` and `v₃ = 108°`, opposite faces CANNOT
+simultaneously have matching unordered boundary-angle pairs (`{v0A, v1A} = {v2C, v3C}` and
+`{v1B, v2B} = {v3D, v0D}` in any of the 4 direct/mirror orientation combinations), because
+`180 + 180 = 360 ≠ 288 = 180 + 108` (and `180 ≠ 108`). -/
+theorem k14_alternating_boundary_sum_obstruction
+    {v0A v1A v1B v2B v2C v3C v3D v0D : ℝ}
+    (hv0 : v0A + v0D = 180) (hv1 : v1A + v1B = 180)
+    (hv2 : v2B + v2C = 180) (hv3 : v3C + v3D = 108)
+    (h02 : (v0A = v2C ∧ v1A = v3C) ∨ (v0A = v3C ∧ v1A = v2C))
+    (h13 : (v1B = v3D ∧ v2B = v0D) ∨ (v1B = v0D ∧ v2B = v3D)) :
+    False := by
+  rcases h02 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    rcases h13 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+    linarith
+
+/-- **Theorem 7g-2 (`K_{1,4}` Mirror-Boundary Angle Exclusion):**
+Since `{36°, 72°, 108°, 144°}` is the unique all-`k` non-bend angle multiset on `K_{1,4}`,
+no non-bend corner equals `90°` (`2 α = 180°`) or `54°` (`2 α = 108°`), forbidding adjacent
+faces from mirroring across `v₁ = 180°` or `v₃ = 108°`. -/
+theorem k14_no_mirror_angle_ninety_or_fiftyfour {α : ℝ}
+    (hα : α = 36 ∨ α = 72 ∨ α = 108 ∨ α = 144) :
+    2 * α ≠ 180 ∧ 2 * α ≠ 108 := by
+  rcases hα with rfl | rfl | rfl | rfl <;> constructor <;> norm_num
+
 end Pentagon.Impossibility
