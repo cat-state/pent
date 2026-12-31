@@ -53,3 +53,15 @@ with ZERO `sorryAx` and ZERO `Lean.ofReduceBool` / `native_decide`!
 #print axioms Pentagon.Impossibility.no_odd_order_zmod_alternating_coloring
 #print axioms Pentagon.Impossibility.k14_alternating_boundary_sum_obstruction
 #print axioms Pentagon.Impossibility.k14_no_mirror_angle_ninety_or_fiftyfour
+#print axioms Pentagon.Impossibility.chirality_40_directed_mod_four
+#print axioms Pentagon.Impossibility.chirality_22_directed_eq_mod_two
+#print axioms Pentagon.Impossibility.chirality_31_directed_mod_eight
+#print axioms Pentagon.Impossibility.palindromic_unit_tagged_mod_four_balance
+#print axioms Pentagon.Impossibility.single_tjunction_odd_unit_forces_L0_eq_one
+#print axioms Pentagon.Impossibility.mid20_ac1111_no_eight_108_arbitrary_reals
+#print axioms Pentagon.Impossibility.mid20_ac1111_all_k_impossible
+#print axioms Pentagon.Impossibility.mid31_t0_all_k_impossible
+#print axioms Pentagon.Impossibility.k4_opposite_edge_differences
+#print axioms Pentagon.Impossibility.k4_opposite_edge_mod4_reduction
+#print axioms Pentagon.Impossibility.mid41_t0_r2_no_six_classes
+#print axioms Pentagon.Impossibility.mid41_t0_unit_edge_flow_relations

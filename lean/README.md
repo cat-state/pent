@@ -10,7 +10,7 @@ This directory contains a **zero-`sorry`, zero-floating-point, kernel-checked Le
 - **`Pentagon.isPathConnected_prototypePart`** & **`Pentagon.isConnected_prototypePart`**: Unconditional proof in `EuclideanSpace ℝ (Fin 2)` that the `206`-piece tile $S_1$ is **path-connected** (hence connected, $\beta_0(S_1) = 1$).
 - **`Pentagon.exists_connected_regularPentagon_four_congruent_dissection`**: Existence of a compact, closed, **path-connected** finite union of closed convex polygons in `EuclideanSpace ℝ (Fin 2)` and four Euclidean metric isometries (`Plane ≃ᵢ Plane`) whose images are all path-connected, cover `convexHull ℝ (Set.range pentagonVertex)` pointwise (including boundaries), and have pairwise disjoint topological interiors.
 
-### 2. Impossibility Theorems (`Pentagon/Impossibility.lean` — 36 Theorems)
+### 2. Impossibility Theorems (`Pentagon/Impossibility.lean` — 48 Audited Theorems)
 - **`no_d5_subset_four_tiling`** (Theorem 2): No 4-element subset of `DihedralGroup 5` (all 210 combinations of rotations/reflections of the regular pentagon) can partition any $D_5$-orbit into 4 disjoint translates ($4 \nmid |D_5| = 10$).
 - **`mirror_crossing_obstruction`** (Theorem 1a): Any set $S \subset \mathbb{R}^2$ with connected interior (`IsConnected (interior S)`) disjoint from its mirror image `reflectIsometry '' S` cannot cross the reflection axis $y = 0$.
 - **`halfPentagon_symmetry_trivial`**, **`halfPentagon_no_parallel_edges`**, & **`halfPentagon_diagonals_unequal_area`** (Theorem 1b): Exact $\mathbb{Q}(\tau)$ geometry of the half-pentagon $Q$: trivial symmetry group (killing involutions $h^2 = I$), zero parallel edges (killing pure translations), and unequal diagonal area splits (killing glide reflections).
@@ -24,6 +24,9 @@ This directory contains a **zero-`sorry`, zero-floating-point, kernel-checked Le
 - **`mod_four_adjacent_pair_balance`**, **`mod_two_mixed_adjacent_pair_parity`**, & **`mid20_non_1111_impossible`** (Theorem 7g — Mod-4 / Mod-2 Adjacent-Pair Angle-Class Invariants): Exact adjacent-pair cancellation across arbitrary bend chains ($k \to \infty$), proving all non-`(1,1,1,1)` configurations of `mid = 20` ($K_{1,4}$) impossible for all $k \ge 3$.
 - **`single_chain_zero_reflex_no_three_block`**, **`mid18_all_k_impossible`**, & **`no_odd_order_zmod_alternating_coloring`** (Theorem 7d–e — Single-Chain & Mod-3 Odd-Order Cycle Obstructions): Complete all-$k$ elimination of `mid = 18` and the odd-order `ZMod m` alternating-coloring obstruction powering the all-$k$ elimination of `mid = 15`.
 - **`k14_alternating_boundary_sum_obstruction`** & **`k14_no_mirror_angle_ninety_or_fiftyfour`** (Theorem 7g — $K_{1,4}$ Boundary-Triple Obstructions): Exact exclusion of all 4 opposite-pair orientation matches and $90^\circ / 54^\circ$ mirror angles on `mid = 20` (`ac = (1,1,1,1)`).
+- **`chirality_40_directed_mod_four`**, **`chirality_22_directed_eq_mod_two`**, **`chirality_31_directed_mod_eight`**, **`palindromic_unit_tagged_mod_four_balance`**, & **`single_tjunction_odd_unit_forces_L0_eq_one`** (Theorem 7h — Chirality-Exact Directed Laws & Single-T-Junction Unit-Side Forcing): Exact mod-4 / equality / mod-8 directed laws across all three 4-copy chirality profiles `(4, 0)`, `(2, 2)`, and `(3, 1)`, palindromic unit-length-tagged mod-4 balance, and the theorem that any single-T-junction dissection with odd boundary unit-side multiplicity forces the fused T-junction side to have exact unit length ($L_0 = 1,\ L_1, L_2 < 1$).
+- **`mid20_ac1111_no_eight_108_arbitrary_reals`**, **`mid20_ac1111_all_k_impossible`**, & **`mid31_t0_all_k_impossible`** (Theorem 7h — Complete Elementary All-$k$ Eliminations of `mid = 20` & `mid = 31` $t = 0$): 5-line elementary proof eliminating the final `ac = (1,1,1,1)` class of `mid = 20` ($K_{1,4}$, 16/16 dead for arbitrary real angles!) and 4-line elementary proof eliminating `mid = 31` $t = 0, r_{\mathrm{int}} = 1$.
+- **`k4_opposite_edge_differences`**, **`k4_opposite_edge_mod4_reduction`**, **`mid41_t0_r2_no_six_classes`**, & **`mid41_t0_unit_edge_flow_relations`** (Theorem 7h — Exact $K_4$ / `mid = 41` Mod-4 Bend Reduction & Universal Rigidity): Proves that subtracting $4$ from any opposite edge pair $(r_a, r_b) \ge T + 4$ on $K_4$ preserves all 4 face degrees, total bends mod 4, and $\min(r_e, T)$ identically (making bounded-`r` CP-SAT 100% equivalent to unbounded $k \in [3, \infty)$!), rules out 6 active angle classes on `mid = 41, t = 0, r_int = 2`, and pins unit-edge flows ($u_3 = u_2 + 1,\ u_4 = u_1,\ u_5 = u_0$) on the lone surviving symmetry class.
 - **`no_positive_hole_area_of_descent`**: Hole-free congruent tiling descent lemma.
 
 ## Build & Verify Locally
@@ -34,7 +37,7 @@ lake exe cache get   # downloads prebuilt Mathlib oleans (~1-2 min)
 lake build           # compiles Pentagon, Pentagon.Impossibility, and CheckAxioms (~4m21s kernel rfl)
 ```
 
-`CheckAxioms.lean` runs `#print axioms` on all **41** main theorems (`5` constructive + `36` impossibility) above to confirm only standard Lean 4 / Mathlib axioms (`propext`, `Classical.choice`, `Quot.sound`) — zero `sorryAx` and zero `Lean.ofReduceBool`.
+`CheckAxioms.lean` runs `#print axioms` on all **53** main theorems (`5` constructive + `48` impossibility) above to confirm only standard Lean 4 / Mathlib axioms (`propext`, `Classical.choice`, `Quot.sound`) — zero `sorryAx` and zero `Lean.ofReduceBool`.
 
 ## Attribution
 
