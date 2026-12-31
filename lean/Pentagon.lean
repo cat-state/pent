@@ -419,12 +419,12 @@ theorem prototypeRaw_atoms_ne_nil : ∀ atom ∈ prototypeRaw, atom ≠ [] := by
   subst hnil
   simp [evalPoly] at h3
 
-/-- The 289-piece Depth-4 prototype tile `prototypePart` is **path-connected** (`β₀(S₁) = 1`)
+/-- The 217-piece Depth-4 prototype tile `prototypePart` is **path-connected** (`β₀(S₁) = 1`)
 in `Plane = EuclideanSpace ℝ (Fin 2)`. -/
 theorem isPathConnected_prototypePart : IsPathConnected prototypePart :=
   (checkBfsConnected_sound prototypeRaw_atoms_ne_nil connectivity_certificate_valid).1
 
-/-- The 289-piece Depth-4 prototype tile `prototypePart` is **connected** in `Plane`. -/
+/-- The 217-piece Depth-4 prototype tile `prototypePart` is **connected** in `Plane`. -/
 theorem isConnected_prototypePart : IsConnected prototypePart :=
   (checkBfsConnected_sound prototypeRaw_atoms_ne_nil connectivity_certificate_valid).2
 
@@ -439,7 +439,7 @@ theorem isConnected_part (i : Fin 4) : IsConnected (part i) :=
 
 /-- **Single-Connected-Component Regular Pentagon 4-Copy Dissection Theorem (`β₀(S) = 1`)**.
 In `EuclideanSpace ℝ (Fin 2)`, there exists a nonempty finite union `proto` of closed convex
-polygons (`289` exact `ℚ(√5)` pieces, `151` merged interior polygons) that is **path-connected**
+polygons (`217` exact `ℚ(√5)` pieces, `84` merged interior polygons) that is **path-connected**
 (hence connected, `β₀(proto) = 1`), compact, closed, with nonempty interior, such that four
 Euclidean metric isometries `isos : Fin 4 → (Plane ≃ᵢ Plane)` map `proto` to four congruent
 path-connected copies whose union equals `convexHull ℝ (Set.range pentagonVertex)` pointwise

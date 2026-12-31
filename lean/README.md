@@ -5,9 +5,9 @@ This directory contains a **zero-`sorry`, zero-floating-point, kernel-checked Le
 ## Main Machine-Checked Theorems
 
 ### 1. Constructive Single-Connected-Component Dissection (`Pentagon.lean`)
-- **`Pentagon.dissection_certificate_valid`** (`Pentagon/Data.lean`): Pure kernel reduction (`rfl`, zero `native_decide`) verifying all `289` exact convex $\mathbb{Z}[\tau] \times \mathbb{Z}[\tau]$ (`1/8` grid) pieces of our pure Depth-4 tile $S_1$ and its unified `2,403`-split / `2,404`-leaf triangle BSP decomposition of the regular pentagon.
-- **`Pentagon.connectivity_certificate_valid`** (`Pentagon/Data.lean`): Pure kernel reduction (`rfl`) verifying the `288`-edge BFS spanning-tree contact certificate on the `1/8` $\mathbb{Z}[\tau] \times \mathbb{Z}[\tau]$ lattice joining all `289` convex pieces into one component.
-- **`Pentagon.isPathConnected_prototypePart`** & **`Pentagon.isConnected_prototypePart`**: Unconditional proof in `EuclideanSpace ℝ (Fin 2)` that the `289`-piece tile $S_1$ is **path-connected** (hence connected, $\beta_0(S_1) = 1$).
+- **`Pentagon.dissection_certificate_valid`** (`Pentagon/Data.lean`): Pure kernel reduction (`rfl`, zero `native_decide`) verifying all `217` exact convex $\mathbb{Z}[\tau] \times \mathbb{Z}[\tau]$ (`1/8` grid) pieces of our pure Depth-4 tile $S_1$ (`84` interior-connected polygons, `402` merged edges) and its unified `2,066`-split / `2,067`-leaf triangle BSP decomposition of the regular pentagon.
+- **`Pentagon.connectivity_certificate_valid`** (`Pentagon/Data.lean`): Pure kernel reduction (`rfl`) verifying the `216`-edge BFS spanning-tree contact certificate on the `1/8` $\mathbb{Z}[\tau] \times \mathbb{Z}[\tau]$ lattice joining all `217` convex pieces into one component.
+- **`Pentagon.isPathConnected_prototypePart`** & **`Pentagon.isConnected_prototypePart`**: Unconditional proof in `EuclideanSpace ℝ (Fin 2)` that the `217`-piece tile $S_1$ is **path-connected** (hence connected, $\beta_0(S_1) = 1$).
 - **`Pentagon.exists_connected_regularPentagon_four_congruent_dissection`**: Existence of a compact, closed, **path-connected** finite union of closed convex polygons in `EuclideanSpace ℝ (Fin 2)` and four Euclidean metric isometries (`Plane ≃ᵢ Plane`) whose images are all path-connected, cover `convexHull ℝ (Set.range pentagonVertex)` pointwise (including boundaries), and have pairwise disjoint topological interiors.
 
 ### 2. Impossibility Theorems (`Pentagon/Impossibility.lean` — 36 Theorems)
@@ -31,11 +31,11 @@ This directory contains a **zero-`sorry`, zero-floating-point, kernel-checked Le
 ```bash
 cd lean
 lake exe cache get   # downloads prebuilt Mathlib oleans (~1-2 min)
-lake build           # compiles Pentagon, Pentagon.Impossibility, and CheckAxioms (~4m39s kernel rfl)
+lake build           # compiles Pentagon, Pentagon.Impossibility, and CheckAxioms (~3m38s kernel rfl)
 ```
 
 `CheckAxioms.lean` runs `#print axioms` on all **41** main theorems (`5` constructive + `36` impossibility) above to confirm only standard Lean 4 / Mathlib axioms (`propext`, `Classical.choice`, `Quot.sound`) — zero `sorryAx` and zero `Lean.ofReduceBool`.
 
 ## Attribution
 
-The Mathlib-free `ZTau`/`QPoint`/BSP kernel framework and `EuclideanSpace ℝ (Fin 2)` soundness bridge (`Pentagon/{Core,Plane,Algebra,Geometry,Certificate}.lean`) build directly upon [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), extended here with BFS spanning-tree path-connectivity certification (`ConnEdge`, `checkBfsConnected`, `checkBfsConnected_sound`), our 289-piece $\beta_0(S_1) = 1$ pure Depth-4 tile (`Pentagon/Data.lean`), `exists_connected_regularPentagon_four_congruent_dissection` (`Pentagon.lean`), and the impossibility suite (`Pentagon/Impossibility.lean`).
+The Mathlib-free `ZTau`/`QPoint`/BSP kernel framework and `EuclideanSpace ℝ (Fin 2)` soundness bridge (`Pentagon/{Core,Plane,Algebra,Geometry,Certificate}.lean`) build directly upon [`dtq1997/polygon-dissection`](https://github.com/dtq1997/polygon-dissection), extended here with BFS spanning-tree path-connectivity certification (`ConnEdge`, `checkBfsConnected`, `checkBfsConnected_sound`), our 217-piece (84-interior-polygon) $\beta_0(S_1) = 1$ pure Depth-4 tile (`Pentagon/Data.lean`), `exists_connected_regularPentagon_four_congruent_dissection` (`Pentagon.lean`), and the impossibility suite (`Pentagon/Impossibility.lean`).
