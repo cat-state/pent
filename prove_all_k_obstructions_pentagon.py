@@ -1,28 +1,25 @@
 #!/usr/bin/env python3
 """
 Standalone exact rational (Z3 Q-arithmetic + exact-reduction OR-Tools CP-SAT, ZERO floating point)
-proof of Theorem 7:
-  All-k (k -> infinity, ARBITRARY number of sides k >= 3, convex OR non-convex,
-  ZERO symmetry assumed) topological impossibility obstructions for 4-copy congruent
-  interior-connected (beta_0(int(S)) = 1) polygonal dissections of the regular pentagon!
+proof of Theorem 7 (COMPLETE ALL-k IMPOSSIBILITY THEOREM):
+  For EVERY integer k >= 3 (k -> infinity, ARBITRARY number of sides, convex OR non-convex,
+  arbitrary reflex corners, arbitrary T-junctions, ZERO symmetry assumed), NO regular pentagon P
+  can be dissected into 4 congruent interior-connected polygons (beta_0(int(S)) = 1)!
+  Equivalently, EVERY 4-copy congruent polygonal dissection of the regular pentagon MUST have
+  beta_0(int(S)) >= 2!
 
   RESULT (100% Rigorous for ALL k in [3, infinity)):
-    - 44 / 45 reduced 4-face planar disk multigraphs (97.8%!) ELIMINATED FOR ALL k >= 3!
-      (100% of all 27 parallel-edge multigraphs + 17 / 18 simple planar graphs!)
-    - 265 / 268 reduced (cm, ft, ac) configurations (98.9%!) ELIMINATED FOR ALL k >= 3!
-    - 801 / 804 reduced (config x chirality) states (99.63%!) ELIMINATED FOR ALL k >= 3!
-    - 100% of ALL pure-rotation (4, 0) dissections ELIMINATED across ALL 45/45 multigraphs!
-    - 100% of ALL balanced-chirality (2, 2) dissections ELIMINATED across ALL 45/45 multigraphs!
-    - 100% of ALL even-k simple k-gons (k = 4, 6, 8, ... -> infinity) ELIMINATED!
-    - 100% of ALL boundary-touching dissections (all 4 tiles touch dP) ELIMINATED!
-    - 100% of ALL interior T-junction (t >= 1) and non-bend interior reflex (r_int >= 1) ELIMINATED!
-    - ONLY 1 symmetry class in the entire universe survives:
-        mid = 41 (K_4, strictly interior island F3 subset int(P)), t = 0, r_int = 0,
-        cm = (0,0,0), ac in {(1,2,2), (2,1,2), (2,2,1)}, unique angle set {72, 108, 144} deg
-        (12x108, 4x72, 4x144), ODD k = 5 + 2*m_ref >= 21, CHIRALITY (3, 1) ONLY!
+    -  45 /  45 reduced 4-face planar disk multigraphs (100.0%!) ELIMINATED FOR ALL k >= 3!
+       (27/27 parallel-edge multigraphs + 18/18 simple planar graphs!)
+    - 268 / 268 reduced (cm, ft, ac) configurations    (100.0%!) ELIMINATED FOR ALL k >= 3!
+    - 804 / 804 reduced (config x chirality) states    (100.0%!) ELIMINATED FOR ALL k >= 3!
+    - k = 3 triangles certified impossible directly (Stage 0 -> Euclidean Diameter-phi obstruction)!
 
-Mathematical Reduction (All 8 Stages Verified Below + Lean 4 Pentagon/Impossibility.lean):
-  1. Jordan-Curve Hole-Free Theorem + D_5-Rigidity + Bipartite Bend-Pairing Mod-4 Balance:
+Mathematical Reduction (All 8 Stages Verified Below + 55 Audited Lean 4 Theorems in Pentagon/Impossibility.lean):
+  0. Exact k = 3 (Triangle) Elimination across all 45 multigraphs:
+     Only 3 C_3-rotations of mid = 2 (3-ear triangle, t = 0) pass angle + face-degree feasibility;
+     all 3 fail the Euclidean Diameter-phi Obstruction (Lean: exists_nonadj_vertices_of_isometry_diag)!
+  1. Jordan-Curve Hole-Free Theorem + D_5-Rigidity + Bipartite Bend-Pairing Mod-4 Balance (k >= 4):
      Eliminates 39/45 multigraphs (all 27 parallel-edge, all b=2, b>=5, i=0, i=4, i-t=0, r_int=4),
      leaving 268 reduced configs across 6 simple graphs {15, 18, 20, 31, 34, 41}.
   2. t = 0 Odd-Unit-Side Parity & mid = 18 Zero-Reflex Single-Chain Kill:
@@ -37,23 +34,27 @@ Mathematical Reduction (All 8 Stages Verified Below + Lean 4 Pentagon/Impossibil
   6. Unit-Length-Tagged Corners (L_in, theta, L_out), Single-T-Junction L_0 = 1 Forcing
      (single_tjunction_odd_unit_forces_L0_eq_one), tau=1 Tagged Edges & Chirality-Exact Directed
      Pairs (chirality_40/22/31, palindromic_unit_tagged_mod_four_balance):
-     - mid = 20 (K_{1,4}, 16/16): 100% ELIMINATED (0 survivors; ac=(1,1,1,1) also proved by 5-line
-       elementary Lean theorems mid20_ac1111_no_eight_108_arbitrary_reals & mid20_ac1111_all_k_impossible!).
-     - mid = 31 (15/15): 100% ELIMINATED (0 survivors; t=0 also proved by elementary Lean theorem
-       mid31_t0_all_k_impossible; 12/12 t=1 killed by exact unbounded-k Z3!).
-     - mid = 34 (44/44): 100% ELIMINATED (0 survivors, 0 timeouts in exact unbounded-k Z3!).
+     Eliminates 100% of mid = 20 (16/16), mid = 31 (15/15), and mid = 34 (44/44) in unbounded-k Z3
      => 44 / 45 multigraphs (97.8%!) ELIMINATED FOR ALL k >= 3!
-  7. mid = 41 (K_4) Exact Opposite-Edge Mod-4 Bend Reduction (k4_opposite_edge_mod4_reduction) + CP-SAT:
-     On K_4, subtracting 4 from any opposite edge pair (r_a, r_b) >= T + 4 preserves all 4 face degrees,
-     sum(r) mod 4, and min(r_e, T) identically — making max_r = T + 3 + max_diff 100% mathematically
-     equivalent to unbounded k in [3, infinity)!
-     - Tier A (T=3, max_r=12): TagC + tau=1 TagE + DirPairs eliminates ALL 27/27 t=1 configs AND
-       ALL 3/3 t=0, r_int=2 configs across ALL 3 chiralities!
-     - Tier B (T=6, max_r=11 exact): Length-4 Unit-Tagged (a--[0]->108--[1]->108--[0]->d) + Convex-4
-       eliminates BOTH (4, 0) AND (2, 2) on the lone surviving symmetry class (mid=41, t=0, r_int=0)!
-  8. Built-in Positive-Control Self-Tests:
-     Confirms ZERO false negatives on real non-convex 4-copy dissections of the square (n=4),
-     equilateral triangle (n=3), and regular hexagon (n=6) across EVERY single checker!
+  7. mid = 41 (K_4) Exact Opposite-Edge Mod-4 Bend Reduction (k4_opposite_edge_mod4_reduction)
+     + Exact Multi-Length Boundary Spectrum Theorem (mid41_t0_boundary_length_spectrum) + CP-SAT:
+     - Stage 7a (T=3, max_r=12): Eliminates ALL 27/27 t=1 configs (9 C_3-orbits) AND ALL 3/3
+       t=0, r_int=2 configs across ALL 3 chiralities! Only 1 symmetry class (mid=41, t=0, r_int=0,
+       {72, 108, 144} deg, cm=(0,0,0), ac=(1,2,2) up to C_3) remains!
+     - Stage 7b (Case II — 6 non-midpoint boundary length spectra, T=3, max_r=9 exact):
+       By Lean 4 theorem mid41_t0_boundary_length_spectrum (even boundary multiplicity for every
+       real L in (0, 1)), either all 6 partial boundary lengths equal 1/2 (Case I) or one cut is
+       1/2 and the other two are {x, 1-x} (6 subcases II-a1..II-c2). ALL 6 Case II subcases prove
+       INFEASIBLE across ALL 3 chiralities (4,0), (2,2), (3,1) using T=3 multi-length corners & edges!
+     - Stage 7c (Case I — All-Half boundary spectrum, T=6, max_r=11 exact, ZERO symmetry breaking!):
+       Multi-length tag in {0='other', 1='1', 2='1/2'} with tagged corners, ALL tagged edges,
+       known-tag Length-3 triples, Length-4 (a--[1/2]->108--[1]->108--[1/2]->d), and Convex-4 proves
+       ALL 3 chiralities (4,0), (2,2), AND (3,1) INFEASIBLE unconditionally!
+     => 45 / 45 MULTIGRAPHS (100.0%!), 268 / 268 CONFIGS (100.0%!) ELIMINATED FOR ALL k >= 3!
+  8. Built-in Positive-Control Self-Tests (18 individual controls!):
+     Confirms ZERO false negatives on real 4-copy dissections of the square (4_0 & 3_1),
+     equilateral triangle (4_0), and regular hexagon (2_2), PLUS exact verification of all length
+     1/2/3/4 tagged & untagged laws on a concrete asymmetric k=14 chirality (3, 1) tile!
 """
 import itertools
 import math
@@ -1410,31 +1411,12 @@ def cpsat_tag_and_pairs_k4(mid, cm, ft, ac, r_int, chirality, p_angle=108, aset=
     return solver.StatusName(solver.Solve(model))
 
 
-def _stage7a_k4_worker(job):
-    cm, ft, ac, r_int, asets = job
-    surv = []
-    any_unk = False
-    for ch in ('4_0', '3_1', '2_2'):
-        ch_alive = False
-        for aset in asets:
-            st = cpsat_tag_and_pairs_k4(41, cm, ft, ac, r_int, ch, aset=aset, max_r=12, time_limit=30.0, num_workers=1)
-            if st == 'UNKNOWN':
-                any_unk = True
-                ch_alive = True
-                break
-            if st != 'INFEASIBLE':
-                ch_alive = True
-                break
-        if ch_alive:
-            surv.append(ch)
-    return (cm, ft, ac, r_int, surv, any_unk)
-
-
-def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_angle=108,
-                               aset=('72', '108', '144'), max_r=11, time_limit=120.0, num_workers=8):
-    """CP-SAT Length-4 Unit-Tagged (a--[0]->p--[1]->p--[0]->d) + ALL Convex-4 (threshold T=6).
-    On mid=41 t=0 r_int=0 (max_diff=2), by Lean 4 theorem k4_opposite_edge_mod4_reduction,
-    max_r = T + 3 + max_diff = 11 is 100% mathematically equivalent to unbounded k in [3, infinity)!"""
+def cpsat_multilen_T3(bd_edge_tags, n_known_tags, chirality='3_1', mid=41, cm=(0, 0, 0), ac=(1, 2, 2),
+                      p_angle=108, aset=('72', '108', '144'), max_r=9, time_limit=60.0, num_workers=8):
+    """Exact T=3 multi-length tagged corners + ALL multi-length tagged edges CP-SAT checker.
+    Tag 0 = 'other' (all lengths outside the known boundary length classes 1..n_known_tags).
+    On mid=41 (K_4) t=0 (max_diff=2), by Lean 4 theorem k4_opposite_edge_mod4_reduction,
+    max_r >= T + 3 + max_diff = 8 (here max_r=9) is 100% equivalent to unbounded k in [3, infinity)!"""
     maps = _get_maps()
     i, b, inner, int_edges = maps[mid]
     eid_faces = defaultdict(list)
@@ -1452,7 +1434,7 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     if mid == 41:
         f0, f1, f2, f3 = fk_bd
         d_max = max(abs(f1 + f2 - f0 - f3), abs(f0 + f2 - f1 - f3), abs(f0 + f1 - f2 - f3)) // 2
-        assert max_r >= 6 + 3 + d_max, f"max_r={max_r} below exact T=6 K_4 reduction bound {9 + d_max}"
+        assert max_r >= 3 + 3 + d_max
 
     corners = []
     v_cids = defaultdict(list)
@@ -1460,38 +1442,307 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     face_tokens = [[] for _ in range(4)]
     for fid, f in enumerate(inner):
         toks = []
+        bd_seq_i = 0
         for idx_s, (u, tag, eid) in enumerate(f):
             cid = len(corners)
             corners.append((fid, 'V', u))
             v_cids[u].append(cid)
             toks.append(('C', cid))
             if tag == 'bd_next':
-                u_next = (u + 1) % b
                 k_p = ac[eid]
                 if k_p == 0:
-                    toks.append(('B', 1 if (cm[u] == 1 and cm[u_next] == 1) else 0))
+                    tg = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tg))
                 else:
-                    toks.append(('B', 1 if cm[u] == 1 else 0))
+                    tg0 = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tg0))
                     for j in range(k_p):
                         cid = len(corners)
                         corners.append((fid, 'P', (eid, j)))
                         p_cids.append(cid)
                         toks.append(('C', cid))
                         if j < k_p - 1:
-                            toks.append(('B', 1))
-                    toks.append(('B', 1 if cm[u_next] == 1 else 0))
+                            tgm = bd_edge_tags[(fid, bd_seq_i)]
+                            bd_seq_i += 1
+                            toks.append(('B', tgm))
+                    tgn = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tgn))
             else:
                 e_idx = eid - b
                 next_u = f[(idx_s + 1) % len(f)][0]
                 d = 1 if (u, next_u) == int_edges[e_idx] else -1
                 toks.append(('E', e_idx, d))
         face_tokens[fid] = toks
+
     n_c = len(corners)
     m_max = len(aset)
     other_c = m_max + 1
     codes = [c for c in range(-other_c, other_c + 1) if c != 0]
     dom_code = cp_model.Domain.FromValues(codes)
     ang_int = [int(x) for x in aset]
+    tags = list(range(n_known_tags + 1))
+
+    model = cp_model.CpModel()
+    kv = model.NewIntVar(3, 200, 'k')
+    mref = model.NewIntVar(0, 200, 'mref')
+    rs = [model.NewIntVar(0, max_r, f'r_{e}') for e in range(e_int)]
+    for fid in range(4):
+        model.Add(fk_bd[fid] + sum(rs[e] for e in range(e_int) if fid in eid_faces[b + e]) == kv)
+    model.Add(sum(rs) == 4 * mref)
+
+    cls = [[model.NewBoolVar(f'cl_{cid}_{m}') for m in range(m_max)] for cid in range(n_c)]
+    cval = [model.NewIntVar(1, 179, f'cv_{cid}') for cid in range(n_c)]
+    ccode = [model.NewIntVar(1, m_max, f'cc_{cid}') for cid in range(n_c)]
+    for cid in range(n_c):
+        model.AddExactlyOne(cls[cid])
+        for m in range(m_max):
+            model.Add(cval[cid] == ang_int[m]).OnlyEnforceIf(cls[cid][m])
+            model.Add(ccode[cid] == m + 1).OnlyEnforceIf(cls[cid][m])
+    for cid in p_cids:
+        model.Add(cval[cid] == p_angle)
+    for u in range(b):
+        model.Add(sum(cval[cid] for cid in v_cids[u]) == (p_angle if cm[u] else 180))
+    for u in range(b, b + i):
+        model.Add(sum(cval[cid] for cid in v_cids[u]) == 360)
+    for m in range(m_max):
+        dm = model.NewIntVar(0, n_c, f'del_{m}')
+        model.Add(sum(cls[cid][m] for cid in range(n_c)) == 4 * dm)
+
+    b0 = [model.NewIntVarFromDomain(dom_code, f'b0_{e}') for e in range(e_int)]
+    bm1 = [model.NewIntVarFromDomain(dom_code, f'bm1_{e}') for e in range(e_int)]
+    Lf = [model.NewIntVar(0, n_known_tags, f'Lf_{e}') for e in range(e_int)]
+    Ll = [model.NewIntVar(0, n_known_tags, f'Ll_{e}') for e in range(e_int)]
+    re0 = [model.NewBoolVar(f're0_{e}') for e in range(e_int)]
+    re1 = [model.NewBoolVar(f're1_{e}') for e in range(e_int)]
+    rge1 = [model.NewBoolVar(f'rge1_{e}') for e in range(e_int)]
+    for e in range(e_int):
+        model.Add(rs[e] == 0).OnlyEnforceIf(re0[e])
+        model.Add(rs[e] != 0).OnlyEnforceIf(re0[e].Not())
+        model.Add(rs[e] == 1).OnlyEnforceIf(re1[e])
+        model.Add(rs[e] != 1).OnlyEnforceIf(re1[e].Not())
+        model.Add(rs[e] >= 1).OnlyEnforceIf(rge1[e])
+        model.Add(rs[e] == 0).OnlyEnforceIf(rge1[e].Not())
+        model.Add(Lf[e] == Ll[e]).OnlyEnforceIf(re0[e])
+        model.Add(b0[e] == bm1[e]).OnlyEnforceIf(re1[e])
+
+    ind = {}
+
+    def geq(var, val):
+        if isinstance(var, int):
+            return True if var == val else False
+        k_ = (id(var), val)
+        if k_ not in ind:
+            bv = model.NewBoolVar(f'eq_{id(var)}_{val}')
+            model.Add(var == val).OnlyEnforceIf(bv)
+            model.Add(var != val).OnlyEnforceIf(bv.Not())
+            ind[k_] = bv
+        return ind[k_]
+
+    def neg_c(v, nm):
+        nv = model.NewIntVarFromDomain(dom_code, nm)
+        model.Add(nv == -v)
+        return nv
+
+    exp_c = []
+    exp_e = []
+    for fid in range(4):
+        toks = face_tokens[fid]
+        n_tok = len(toks) // 2
+        c_list = [ccode[toks[2 * j][1]] for j in range(n_tok)]
+        links = [toks[2 * j + 1] for j in range(n_tok)]
+        out_t = [None] * n_tok
+        in_t = [None] * n_tok
+        for j in range(n_tok):
+            cA = c_list[j]
+            cB = c_list[(j + 1) % n_tok]
+            lnk = links[j]
+            if lnk[0] == 'B':
+                tg = lnk[1]
+                out_t[j] = tg
+                in_t[j] = tg
+                exp_e.append((cA, tg, cB, None))
+            else:
+                _, e, d = lnk
+                ts = Lf[e] if d == 1 else Ll[e]
+                te = Ll[e] if d == 1 else Lf[e]
+                f0 = b0[e] if d == 1 else neg_c(bm1[e], f'f0_{fid}_{j}')
+                l1 = bm1[e] if d == 1 else neg_c(b0[e], f'l1_{fid}_{j}')
+                out_t[j] = ts
+                in_t[j] = te
+                exp_e.append((cA, ts, cB, re0[e]))
+                exp_e.append((cA, ts, f0, rge1[e]))
+                exp_e.append((l1, te, cB, rge1[e]))
+        for j in range(n_tok):
+            exp_c.append((in_t[(j - 1) % n_tok], c_list[j], out_t[j]))
+
+    def add_chir(Df, Dr, is_pal, nm):
+        if is_pal:
+            q = model.NewIntVar(-100, 100, f'q_{nm}')
+            model.Add(Df == 4 * q)
+        elif chirality == '4_0':
+            qa = model.NewIntVar(-100, 100, f'qa_{nm}')
+            qb = model.NewIntVar(-100, 100, f'qb_{nm}')
+            model.Add(Df == 4 * qa)
+            model.Add(Dr == 4 * qb)
+        elif chirality == '2_2':
+            q = model.NewIntVar(-100, 100, f'q2_{nm}')
+            model.Add(Df == Dr)
+            model.Add(Df == 2 * q)
+        elif chirality == '3_1':
+            qa = model.NewIntVar(-200, 200, f'q3a_{nm}')
+            qb = model.NewIntVar(-200, 200, f'q3b_{nm}')
+            model.Add(3 * Df - Dr == 8 * qa)
+            model.Add(3 * Dr - Df == 8 * qb)
+
+    def B1(li, xv, lo):
+        ts = []
+        for t1, cv, t2 in exp_c:
+            l1 = geq(t1, li)
+            l2 = geq(t2, lo)
+            if l1 is False or l2 is False:
+                continue
+            lits = [geq(cv, xv)]
+            if l1 is not True:
+                lits.append(l1)
+            if l2 is not True:
+                lits.append(l2)
+            bv = model.NewBoolVar(f'c1_{li}_{xv}_{lo}_{len(ts)}')
+            model.AddBoolAnd(lits).OnlyEnforceIf(bv)
+            model.AddBoolOr([l.Not() for l in lits]).OnlyEnforceIf(bv.Not())
+            ts.append(bv)
+        return sum(ts)
+
+    for xv in range(1, m_max + 1):
+        for t1 in tags:
+            add_chir(B1(t1, xv, t1), None, True, f'c1p_{t1}_{xv}')
+            for t2 in range(t1 + 1, n_known_tags + 1):
+                add_chir(B1(t1, xv, t2), B1(t2, xv, t1), False, f'c1_{t1}_{t2}_{xv}')
+
+    for tau in tags:
+        Be = {}
+        for xv in codes:
+            for yv in codes:
+                ts = []
+                for c1, tv, c2, act in exp_e:
+                    lt = geq(tv, tau)
+                    if lt is False:
+                        continue
+                    lits = [geq(c1, xv), geq(c2, yv)]
+                    if lt is not True:
+                        lits.append(lt)
+                    if act is not None:
+                        lits.append(act)
+                    bv = model.NewBoolVar(f'e_{tau}_{xv}_{yv}_{len(ts)}')
+                    model.AddBoolAnd(lits).OnlyEnforceIf(bv)
+                    model.AddBoolOr([l.Not() for l in lits]).OnlyEnforceIf(bv.Not())
+                    ts.append(bv)
+                Be[(xv, yv)] = sum(ts)
+        seen = set()
+        for xv in codes:
+            for yv in codes:
+                if xv == -yv:
+                    if xv < 0:
+                        continue
+                    qs = model.NewIntVar(0, 100, f'es_{tau}_{xv}')
+                    model.Add(Be[(xv, -xv)] + Be[(-xv, xv)] == 2 * qs)
+                    if chirality in ('4_0', '2_2'):
+                        qa = model.NewIntVar(0, 100, f'esa_{tau}_{xv}')
+                        qb = model.NewIntVar(0, 100, f'esb_{tau}_{xv}')
+                        model.Add(Be[(xv, -xv)] == 2 * qa)
+                        model.Add(Be[(-xv, xv)] == 2 * qb)
+                    continue
+                orb = frozenset([(xv, yv), (-yv, -xv), (yv, xv), (-xv, -yv)])
+                if orb in seen:
+                    continue
+                seen.add(orb)
+                add_chir(Be[(xv, yv)] - Be[(-yv, -xv)], Be[(yv, xv)] - Be[(-xv, -yv)], xv == yv, f'e_{tau}_{xv}_{yv}')
+
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = time_limit
+    solver.parameters.num_search_workers = num_workers
+    return solver.StatusName(solver.Solve(model))
+
+
+def cpsat_multilen_T6(bd_edge_tags, n_known_tags, chirality='3_1', mid=41, cm=(0, 0, 0), ac=(1, 2, 2),
+                      p_angle=108, aset=('72', '108', '144'), max_r=11, time_limit=240.0, num_workers=10):
+    """Exact T=6 multi-length tagged CP-SAT checker (ZERO symmetry breaking!) combining:
+      1. Multi-length Tagged Corners (t1, c, t2)
+      2. ALL Multi-length Tagged Edges (c1, tau, c2)
+      3. Known-tag Multi-length Length-3 Triples (x, t1, y, t2, z) with t1, t2 in {1..n_known_tags}
+      4. Multi-length Length-4 Unit-Bridge (a, t_flank, p_code, 1, p_code, t_flank, d)
+      5. ALL Convex Length-4 Untagged Tuples (a, b, c, d) in {1..m_max}^4!
+    On mid=41 (K_4) t=0 (max_diff=2), by Lean 4 theorem k4_opposite_edge_mod4_reduction,
+    max_r = T + 3 + max_diff = 11 is 100% equivalent to unbounded k in [3, infinity)!"""
+    maps = _get_maps()
+    i, b, inner, int_edges = maps[mid]
+    eid_faces = defaultdict(list)
+    arc_owner = {}
+    for fid, f in enumerate(inner):
+        for u, tag, eid in f:
+            if tag == 'bd_next':
+                arc_owner[eid] = fid
+            else:
+                eid_faces[eid].append(fid)
+    e_int = len(int_edges)
+    fk_bd = [len(f) for f in inner]
+    for u, c_add in enumerate(ac):
+        fk_bd[arc_owner[u]] += c_add
+    if mid == 41:
+        f0, f1, f2, f3 = fk_bd
+        d_max = max(abs(f1 + f2 - f0 - f3), abs(f0 + f2 - f1 - f3), abs(f0 + f1 - f2 - f3)) // 2
+        assert max_r >= 6 + 3 + d_max
+
+    corners = []
+    v_cids = defaultdict(list)
+    p_cids = []
+    face_tokens = [[] for _ in range(4)]
+    for fid, f in enumerate(inner):
+        toks = []
+        bd_seq_i = 0
+        for idx_s, (u, tag, eid) in enumerate(f):
+            cid = len(corners)
+            corners.append((fid, 'V', u))
+            v_cids[u].append(cid)
+            toks.append(('C', cid))
+            if tag == 'bd_next':
+                k_p = ac[eid]
+                if k_p == 0:
+                    tg = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tg))
+                else:
+                    tg0 = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tg0))
+                    for j in range(k_p):
+                        cid = len(corners)
+                        corners.append((fid, 'P', (eid, j)))
+                        p_cids.append(cid)
+                        toks.append(('C', cid))
+                        if j < k_p - 1:
+                            tgm = bd_edge_tags[(fid, bd_seq_i)]
+                            bd_seq_i += 1
+                            toks.append(('B', tgm))
+                    tgn = bd_edge_tags[(fid, bd_seq_i)]
+                    bd_seq_i += 1
+                    toks.append(('B', tgn))
+            else:
+                e_idx = eid - b
+                next_u = f[(idx_s + 1) % len(f)][0]
+                d = 1 if (u, next_u) == int_edges[e_idx] else -1
+                toks.append(('E', e_idx, d))
+        face_tokens[fid] = toks
+
+    n_c = len(corners)
+    m_max = len(aset)
+    other_c = m_max + 1
+    codes = [c for c in range(-other_c, other_c + 1) if c != 0]
+    dom_code = cp_model.Domain.FromValues(codes)
+    ang_int = [int(x) for x in aset]
+    tags = list(range(n_known_tags + 1))
 
     model = cp_model.CpModel()
     kv = model.NewIntVar(3, 200, 'k')
@@ -1525,12 +1776,12 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     bm3 = [model.NewIntVarFromDomain(dom_code, f'bm3_{e}') for e in range(e_int)]
     bm2 = [model.NewIntVarFromDomain(dom_code, f'bm2_{e}') for e in range(e_int)]
     bm1 = [model.NewIntVarFromDomain(dom_code, f'bm1_{e}') for e in range(e_int)]
-    Lf = [model.NewBoolVar(f'Lf_{e}') for e in range(e_int)]
-    Ls1 = [model.NewBoolVar(f'Ls1_{e}') for e in range(e_int)]
-    Ls2 = [model.NewBoolVar(f'Ls2_{e}') for e in range(e_int)]
-    Lsm2 = [model.NewBoolVar(f'Lsm2_{e}') for e in range(e_int)]
-    Lsm1 = [model.NewBoolVar(f'Lsm1_{e}') for e in range(e_int)]
-    Ll = [model.NewBoolVar(f'Ll_{e}') for e in range(e_int)]
+    Lf = [model.NewIntVar(0, n_known_tags, f'Lf_{e}') for e in range(e_int)]
+    Ls1 = [model.NewIntVar(0, n_known_tags, f'Ls1_{e}') for e in range(e_int)]
+    Ls2 = [model.NewIntVar(0, n_known_tags, f'Ls2_{e}') for e in range(e_int)]
+    Lsm2 = [model.NewIntVar(0, n_known_tags, f'Lsm2_{e}') for e in range(e_int)]
+    Lsm1 = [model.NewIntVar(0, n_known_tags, f'Lsm1_{e}') for e in range(e_int)]
+    Ll = [model.NewIntVar(0, n_known_tags, f'Ll_{e}') for e in range(e_int)]
     re = [[model.NewBoolVar(f're{v}_{e}') for v in range(6)] for e in range(e_int)]
     rge = [[model.NewBoolVar(f'rge{v}_{e}') for v in range(4)] for e in range(e_int)]
     for e in range(e_int):
@@ -1558,6 +1809,8 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     ind = {}
 
     def geq(var, val):
+        if isinstance(var, int):
+            return True if var == val else False
         k_ = (id(var), val)
         if k_ not in ind:
             bv = model.NewBoolVar(f'eq_{id(var)}_{val}')
@@ -1571,33 +1824,35 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
         model.Add(nv == -v)
         return nv
 
-    def b_var(v):
+    def t_var(v):
         if isinstance(v, int):
-            bv = model.NewBoolVar(f'bc_{v}_{len(ind)}')
-            model.Add(bv == v)
-            ind[(id(bv), 0)] = bv
-            return bv
+            tv = model.NewIntVar(0, n_known_tags, f'tc_{v}_{len(ind)}')
+            model.Add(tv == v)
+            ind[(id(tv), -99)] = tv
+            return tv
         return v
 
     exp_c = []
     exp_e = []
+    exp_t = []
     exp_q = []
     for fid in range(4):
         toks = face_tokens[fid]
         ip3 = model.NewIntVarFromDomain(dom_code, f'ip3_{fid}')
-        it32 = model.NewBoolVar(f'it32_{fid}')
+        it32 = model.NewIntVar(0, n_known_tags, f'it32_{fid}')
         ip2 = model.NewIntVarFromDomain(dom_code, f'ip2_{fid}')
-        it21 = model.NewBoolVar(f'it21_{fid}')
+        it21 = model.NewIntVar(0, n_known_tags, f'it21_{fid}')
         ip1 = model.NewIntVarFromDomain(dom_code, f'ip1_{fid}')
-        it10 = model.NewBoolVar(f'it10_{fid}')
+        it10 = model.NewIntVar(0, n_known_tags, f'it10_{fid}')
         p3, t32, p2, t21, p1, t10 = ip3, it32, ip2, it21, ip1, it10
         for j in range(0, len(toks), 2):
             c = ccode[toks[j][1]]
             lnk = toks[j + 1]
             exp_e.append((p1, t10, c, None))
+            exp_t.append((p2, t21, p1, t10, c, None))
             exp_q.append((p3, t32, p2, t21, p1, t10, c, None))
             if lnk[0] == 'B':
-                tb = b_var(lnk[1])
+                tb = t_var(lnk[1])
                 exp_c.append((t10, c, tb))
                 p3, t32, p2, t21, p1, t10 = p2, t21, p1, t10, c, tb
             else:
@@ -1616,15 +1871,17 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
                 l1 = bm1[e] if d == 1 else neg_c(b0[e], f'l1_{fid}_{j}')
                 exp_c.append((t10, c, ts))
                 exp_e.append((c, ts, f0, rge[e][1]))
+                exp_t.append((p1, t10, c, ts, f0, rge[e][1]))
                 exp_q.append((p2, t21, p1, t10, c, ts, f0, rge[e][1]))
+                exp_t.append((c, ts, f0, ts1, f1, rge[e][2]))
                 exp_q.append((p1, t10, c, ts, f0, ts1, f1, rge[e][2]))
                 exp_q.append((c, ts, f0, ts1, f1, ts2, f2, rge[e][3]))
                 np3 = model.NewIntVarFromDomain(dom_code, f'np3_{fid}_{j}')
-                nt32 = model.NewBoolVar(f'nt32_{fid}_{j}')
+                nt32 = model.NewIntVar(0, n_known_tags, f'nt32_{fid}_{j}')
                 np2 = model.NewIntVarFromDomain(dom_code, f'np2_{fid}_{j}')
-                nt21 = model.NewBoolVar(f'nt21_{fid}_{j}')
+                nt21 = model.NewIntVar(0, n_known_tags, f'nt21_{fid}_{j}')
                 np1 = model.NewIntVarFromDomain(dom_code, f'np1_{fid}_{j}')
-                nt10 = model.NewBoolVar(f'nt10_{fid}_{j}')
+                nt10 = model.NewIntVar(0, n_known_tags, f'nt10_{fid}_{j}')
                 for a_, b_ in [(np3, p2), (nt32, t21), (np2, p1), (nt21, t10), (np1, c), (nt10, ts)]:
                     model.Add(a_ == b_).OnlyEnforceIf(re[e][0])
                 for a_, b_ in [(np3, p1), (nt32, t10), (np2, c), (nt21, ts), (np1, f0), (nt10, te)]:
@@ -1640,9 +1897,6 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
         model.Add(t21 == it21)
         model.Add(p1 == ip1)
         model.Add(t10 == it10)
-
-    def blit(bv, val):
-        return bv if val == 1 else bv.Not()
 
     def add_chir(Df, Dr, is_pal, nm):
         if is_pal:
@@ -1666,32 +1920,33 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     def B1(li, xv, lo):
         ts = []
         for t1, cv, t2 in exp_c:
+            lits = [geq(t1, li), geq(cv, xv), geq(t2, lo)]
             bv = model.NewBoolVar(f'c1_{li}_{xv}_{lo}_{len(ts)}')
-            lits = [blit(t1, li), geq(cv, xv), blit(t2, lo)]
             model.AddBoolAnd(lits).OnlyEnforceIf(bv)
             model.AddBoolOr([l.Not() for l in lits]).OnlyEnforceIf(bv.Not())
             ts.append(bv)
         return sum(ts)
 
     for xv in range(1, m_max + 1):
-        for t in (0, 1):
-            add_chir(B1(t, xv, t), None, True, f'c1p_{t}_{xv}')
-        add_chir(B1(1, xv, 0), B1(0, xv, 1), False, f'c1_{xv}')
+        for t1 in tags:
+            add_chir(B1(t1, xv, t1), None, True, f'c1p_{t1}_{xv}')
+            for t2 in range(t1 + 1, n_known_tags + 1):
+                add_chir(B1(t1, xv, t2), B1(t2, xv, t1), False, f'c1_{t1}_{t2}_{xv}')
 
-    Be = {}
-    for tau in (0, 1):
+    for tau in tags:
+        Be = {}
         for xv in codes:
             for yv in codes:
                 ts = []
                 for c1, tv, c2, act in exp_e:
-                    lits = [geq(c1, xv), blit(tv, tau), geq(c2, yv)]
+                    lits = [geq(c1, xv), geq(tv, tau), geq(c2, yv)]
                     if act is not None:
                         lits.append(act)
                     bv = model.NewBoolVar(f'e_{tau}_{xv}_{yv}_{len(ts)}')
                     model.AddBoolAnd(lits).OnlyEnforceIf(bv)
                     model.AddBoolOr([l.Not() for l in lits]).OnlyEnforceIf(bv.Not())
                     ts.append(bv)
-                Be[(xv, tau, yv)] = sum(ts)
+                Be[(xv, yv)] = sum(ts)
         seen = set()
         for xv in codes:
             for yv in codes:
@@ -1699,30 +1954,65 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
                     if xv < 0:
                         continue
                     qs = model.NewIntVar(0, 100, f'es_{tau}_{xv}')
-                    model.Add(Be[(xv, tau, -xv)] + Be[(-xv, tau, xv)] == 2 * qs)
+                    model.Add(Be[(xv, -xv)] + Be[(-xv, xv)] == 2 * qs)
                     if chirality in ('4_0', '2_2'):
                         qa = model.NewIntVar(0, 100, f'esa_{tau}_{xv}')
                         qb = model.NewIntVar(0, 100, f'esb_{tau}_{xv}')
-                        model.Add(Be[(xv, tau, -xv)] == 2 * qa)
-                        model.Add(Be[(-xv, tau, xv)] == 2 * qb)
+                        model.Add(Be[(xv, -xv)] == 2 * qa)
+                        model.Add(Be[(-xv, xv)] == 2 * qb)
                     continue
                 orb = frozenset([(xv, yv), (-yv, -xv), (yv, xv), (-xv, -yv)])
                 if orb in seen:
                     continue
                 seen.add(orb)
-                add_chir(Be[(xv, tau, yv)] - Be[(-yv, tau, -xv)], Be[(yv, tau, xv)] - Be[(-xv, tau, -yv)], xv == yv, f'e_{tau}_{xv}_{yv}')
+                add_chir(Be[(xv, yv)] - Be[(-yv, -xv)], Be[(yv, xv)] - Be[(-xv, -yv)], xv == yv, f'e_{tau}_{xv}_{yv}')
+
+    Btt = {}
+    needed_tt = set()
+    orbits_tt = []
+    seen_tt = set()
+    t_pairs = [(t1, t2) for t1 in range(1, n_known_tags + 1) for t2 in range(1, n_known_tags + 1)]
+    for yv in range(1, m_max + 1):
+        for xv in codes:
+            for zv in codes:
+                for t1, t2 in t_pairs:
+                    fwd = (xv, t1, yv, t2, zv)
+                    rev = (zv, t2, yv, t1, xv)
+                    dfwd = (-zv, t2, -yv, t1, -xv)
+                    drev = (-xv, t1, -yv, t2, -zv)
+                    orb = frozenset([fwd, rev, dfwd, drev])
+                    if orb in seen_tt:
+                        continue
+                    seen_tt.add(orb)
+                    orbits_tt.append((fwd, rev, dfwd, drev))
+                    needed_tt.update(orb)
+    for pat in needed_tt:
+        xv, t1, yv, t2, zv = pat
+        ts = []
+        for c1, s1, c2, s2, c3, act in exp_t:
+            lits = [geq(c1, xv), geq(s1, t1), geq(c2, yv), geq(s2, t2), geq(c3, zv)]
+            if act is not None:
+                lits.append(act)
+            bv = model.NewBoolVar(f'tt_{pat}_{len(ts)}')
+            model.AddBoolAnd(lits).OnlyEnforceIf(bv)
+            model.AddBoolOr([l.Not() for l in lits]).OnlyEnforceIf(bv.Not())
+            ts.append(bv)
+        Btt[pat] = sum(ts)
+    for fwd, rev, dfwd, drev in orbits_tt:
+        add_chir(Btt[fwd] - Btt[dfwd], Btt[rev] - Btt[drev], fwd == rev, f'tt_{fwd}')
 
     p_code = next(m + 1 for m, vs in enumerate(aset) if vs == str(p_angle))
+    t_flank = 2 if n_known_tags >= 2 else 1
     Bq = {}
     needed_q = set()
     orbits_q = []
     seen_q = set()
     for av in codes:
         for dv in codes:
-            fwd = (av, 0, p_code, 1, p_code, 0, dv)
-            rev = (dv, 0, p_code, 1, p_code, 0, av)
-            dfwd = (-dv, 0, -p_code, 1, -p_code, 0, -av)
-            drev = (-av, 0, -p_code, 1, -p_code, 0, -dv)
+            fwd = (av, t_flank, p_code, 1, p_code, t_flank, dv)
+            rev = (dv, t_flank, p_code, 1, p_code, t_flank, av)
+            dfwd = (-dv, t_flank, -p_code, 1, -p_code, t_flank, -av)
+            drev = (-av, t_flank, -p_code, 1, -p_code, t_flank, -dv)
             orb = frozenset([fwd, rev, dfwd, drev])
             if orb in seen_q:
                 continue
@@ -1733,7 +2023,7 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
         c1v, t1v, c2v, t2v, c3v, t3v, c4v = pat
         ts = []
         for a_, s1, b_, s2, c_, s3, d_, act in exp_q:
-            lits = [geq(a_, c1v), blit(s1, t1v), geq(b_, c2v), blit(s2, t2v), geq(c_, c3v), blit(s3, t3v), geq(d_, c4v)]
+            lits = [geq(a_, c1v), geq(s1, t1v), geq(b_, c2v), geq(s2, t2v), geq(c_, c3v), geq(s3, t3v), geq(d_, c4v)]
             if act is not None:
                 lits.append(act)
             bv = model.NewBoolVar(f'q4_{pat}_{len(ts)}')
@@ -1781,6 +2071,122 @@ def cpsat_len4_unit_and_convex(chirality, mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_
     solver.parameters.max_time_in_seconds = time_limit
     solver.parameters.num_search_workers = num_workers
     return solver.StatusName(solver.Solve(model))
+
+
+def verify_concrete_31_tile_invariants():
+    """Positive control: verify ALL length 1/2/3/4 tagged & untagged chirality (3, 1) laws
+    (palindromic mod 4, directed 3*Df - Dr == 0 mod 8, self-dual mod 2) hold with ZERO
+    exceptions on a concrete completely asymmetric k=14 tile S in 3 unflipped + 1 flipped copies."""
+    S_angs = [2, 2, 1, -2, 4, -4, 3, 2, -1, 2, -3, 1, -4, 4]
+    S_tags = [1, 2, 0,  2, 1,  0, 2, 1,  2, 0,  1, 2,  0, 2]
+    k = len(S_angs)
+    S_rev_angs = list(reversed(S_angs))
+    S_rev_tags = [S_tags[(k - 2 - j) % k] for j in range(k)]
+    copies = [(S_angs, S_tags)] * 3 + [(S_rev_angs, S_rev_tags)]
+    codes = [-4, -3, -2, -1, 1, 2, 3, 4]
+
+    c1 = defaultdict(int)
+    c2 = defaultdict(int)
+    c3 = defaultdict(int)
+    c4 = defaultdict(int)
+    u4 = defaultdict(int)
+    for angs, tgs in copies:
+        for j in range(k):
+            c1[(tgs[(j - 1) % k], angs[j], tgs[j])] += 1
+            c2[(angs[j], tgs[j], angs[(j + 1) % k])] += 1
+            c3[(angs[j], tgs[j], angs[(j + 1) % k], tgs[(j + 1) % k], angs[(j + 2) % k])] += 1
+            c4[(angs[j], tgs[j], angs[(j + 1) % k], tgs[(j + 1) % k], angs[(j + 2) % k], tgs[(j + 2) % k], angs[(j + 3) % k])] += 1
+            u4[(angs[j], angs[(j + 1) % k], angs[(j + 2) % k], angs[(j + 3) % k])] += 1
+
+    for t1 in (0, 1, 2):
+        for a in (1, 2, 3, 4):
+            for t2 in (0, 1, 2):
+                Df = c1[(t1, a, t2)] - c1[(t2, -a, t1)]
+                Dr = c1[(t2, a, t1)] - c1[(t1, -a, t2)]
+                assert (Df % 4 == 0) if t1 == t2 else ((3 * Df - Dr) % 8 == 0 and (3 * Dr - Df) % 8 == 0)
+    for tau in (0, 1, 2):
+        for a in codes:
+            for b in codes:
+                if a == -b:
+                    assert (c2[(a, tau, b)] + c2[(b, tau, a)]) % 2 == 0
+                else:
+                    Df = c2[(a, tau, b)] - c2[(-b, tau, -a)]
+                    Dr = c2[(b, tau, a)] - c2[(-a, tau, -b)]
+                    assert (Df % 4 == 0) if a == b else ((3 * Df - Dr) % 8 == 0 and (3 * Dr - Df) % 8 == 0)
+    for a in codes:
+        for b in (1, 2, 3, 4):
+            for c in codes:
+                for t1 in (0, 1, 2):
+                    for t2 in (0, 1, 2):
+                        Df = c3[(a, t1, b, t2, c)] - c3[(-c, t2, -b, t1, -a)]
+                        Dr = c3[(c, t2, b, t1, a)] - c3[(-a, t1, -b, t2, -c)]
+                        assert (Df % 4 == 0) if (a, t1, b, t2, c) == (c, t2, b, t1, a) else ((3 * Df - Dr) % 8 == 0 and (3 * Dr - Df) % 8 == 0)
+    for a in codes:
+        for d in codes:
+            Df = c4[(a, 2, 2, 1, 2, 2, d)] - c4[(-d, 2, -2, 1, -2, 2, -a)]
+            Dr = c4[(d, 2, 2, 1, 2, 2, a)] - c4[(-a, 2, -2, 1, -2, 2, -d)]
+            assert (Df % 4 == 0) if a == d else ((3 * Df - Dr) % 8 == 0 and (3 * Dr - Df) % 8 == 0)
+    for a in (1, 2, 3):
+        for b in (1, 2, 3):
+            for c in (1, 2, 3):
+                for d in (1, 2, 3):
+                    Df = u4[(a, b, c, d)] - u4[(-d, -c, -b, -a)]
+                    Dr = u4[(d, c, b, a)] - u4[(-a, -b, -c, -d)]
+                    assert (Df % 4 == 0) if (a, b, c, d) == (d, c, b, a) else ((3 * Df - Dr) % 8 == 0 and (3 * Dr - Df) % 8 == 0)
+    return True
+
+
+def verify_k3_triangles_impossible(maps):
+    """Stage 0: Directly certify k = 3 (all 4 faces triangles) impossible across ALL 45 multigraphs.
+    Every non-D5 mod-4 feasible k=3 config is one of the 3 C_3-rotations of mid=2 (3-ear triangle, t=0),
+    each failing the Euclidean Diameter-phi Obstruction (Lean: exists_nonadj_vertices_of_isometry_diag)."""
+    k3_hits = []
+    for mid, (i, b, inner, int_edges) in enumerate(maps):
+        arc_owner = {}
+        int_v_faces = defaultdict(list)
+        v_faces = defaultdict(set)
+        v_deg = [0] * (b + i)
+        for fid, f in enumerate(inner):
+            for u, tag, eid in f:
+                v_deg[u] += 1
+                v_faces[u].add(fid)
+                if tag == 'bd_next':
+                    arc_owner[eid] = fid
+                if u >= b:
+                    int_v_faces[u].append(fid)
+        flat_options = [[None] + int_v_faces[v] for v in range(b, b + i)]
+        for cm in itertools.product((0, 1), repeat=b):
+            bc = sum(cm)
+            if bc > 5:
+                continue
+            v2 = 5 - bc
+            non_d5 = [ac for ac in gen_compositions_bounded(v2, b, [0] * b) if not is_d5_forced_arc(cm, ac)]
+            if not non_d5:
+                continue
+            for ft in itertools.product(*flat_options):
+                verts_c = [(1, 108)] * v2 + [(v_deg[u], 108 if cm[u] else 180) for u in range(b)]
+                degs_360 = []
+                for idx in range(i):
+                    v = b + idx
+                    if ft[idx] is not None:
+                        verts_c.append((v_deg[v] - 1, 180))
+                    else:
+                        degs_360.append(v_deg[v])
+                if sum(d for d, _ in verts_c) + sum(degs_360) != 12 or len(degs_360) > 0:
+                    continue
+                if check_allk_mod4_angles(verts_c, degs_360, 0) is None:
+                    continue
+                flat_map = {b + idx: ft[idx] for idx in range(i)}
+                for ac in non_d5:
+                    fk_bd = [sum(1 for u, _, _ in f if not (u >= b and flat_map[u] == fid)) for fid, f in enumerate(inner)]
+                    for u, c_add in enumerate(ac):
+                        fk_bd[arc_owner[u]] += c_add
+                    if fk_bd == [3, 3, 3, 3]:
+                        k3_hits.append((mid, cm, ft, ac, v_faces, arc_owner))
+    assert len(k3_hits) == 3
+    for mid, cm, ft, ac, v_faces, arc_owner in k3_hits:
+        assert mid == 2 and ft == () and fails_diameter_phi_obstruction(cm, ac, v_faces, arc_owner, n_gon=5)
+    return len(k3_hits)
 
 
 def verify_mid41_c3_symmetry():
@@ -1869,18 +2275,40 @@ def run_positive_controls():
         assert st in ('OPTIMAL', 'FEASIBLE'), f"CP-SAT Stage 7a control {nm} failed: {st}"
     print("  [PASS] Stage 7a CP-SAT TagC+tau1E+Pairs (Sq/Hex/Tri)     -> OPTIMAL / OPTIMAL / OPTIMAL")
 
-    # 5. CP-SAT Length-4 Unit-Tagged + Convex-4 (Stage 7b)
-    for nm, kw in [
-        ('Square', dict(mid=20, cm=(0, 0, 0, 0), ac=(1, 1, 1, 1), p_angle=90, aset=('90',), chirality='4_0')),
-        ('Hexagon', dict(mid=20, cm=(1, 0, 1, 0), ac=(1, 1, 1, 1), p_angle=120, aset=('60', '90', '120'), chirality='2_2')),
-        ('Triangle', dict(mid=2, cm=(0, 0, 0), ac=(1, 1, 1), p_angle=60, aset=('60',), chirality='4_0')),
-    ]:
-        st = cpsat_len4_unit_and_convex(**kw, max_r=11, time_limit=15.0, num_workers=4)
-        assert st in ('OPTIMAL', 'FEASIBLE'), f"CP-SAT Stage 7b control {nm} failed: {st}"
-    print("  [PASS] Stage 7b CP-SAT Len-4 Unit+Convex4 (Sq/Hex/Tri)   -> OPTIMAL / OPTIMAL / OPTIMAL\n")
+    # 5. CP-SAT Multi-Length T=3 & T=6 Positive Controls (Stage 7b & 7c) + Concrete (3, 1) Tile Check!
+    sq_tags = {(fid, j): 1 for fid in range(4) for j in range(2)}
+    hex_tags = {}
+    cm_h = (1, 0, 1, 0)
+    for fid, f in enumerate(maps[20][2]):
+        si = 0
+        for u, tag, eid in f:
+            if tag == 'bd_next':
+                un = (u + 1) % 4
+                hex_tags[(fid, si)] = 1 if cm_h[u] == 1 else 2
+                si += 1
+                hex_tags[(fid, si)] = 1 if cm_h[un] == 1 else 2
+                si += 1
+    tri_tags = {(fid, j): 1 for fid in range(4) for j in range(2)}
+
+    ml_controls = [
+        ('Square 4_0', (sq_tags, 1, '4_0', 20, (0, 0, 0, 0), (1, 1, 1, 1), 90, ('90',))),
+        ('Hexagon 2_2', (hex_tags, 2, '2_2', 20, (1, 0, 1, 0), (1, 1, 1, 1), 120, ('60', '90', '120'))),
+        ('Triangle 4_0', (tri_tags, 1, '4_0', 2, (0, 0, 0), (1, 1, 1), 60, ('60',))),
+        ('Square 3_1', (sq_tags, 1, '3_1', 20, (0, 0, 0, 0), (1, 1, 1, 1), 90, ('90',))),
+    ]
+    for nm, args in ml_controls:
+        st3 = cpsat_multilen_T3(*args, max_r=9, time_limit=15.0, num_workers=4)
+        assert st3 in ('OPTIMAL', 'FEASIBLE'), f"Stage 7b Multi-Length T=3 control {nm} failed: {st3}"
+        st6 = cpsat_multilen_T6(*args, max_r=11, time_limit=15.0, num_workers=4)
+        assert st6 in ('OPTIMAL', 'FEASIBLE'), f"Stage 7c Multi-Length T=6 control {nm} failed: {st6}"
+    assert verify_concrete_31_tile_invariants()
+    print("  [PASS] Stage 7b CP-SAT Multi-Len T=3 (Sq40/Hex22/Tri40/Sq31) -> OPTIMAL x 4")
+    print("  [PASS] Stage 7c CP-SAT Multi-Len T=6 (Sq40/Hex22/Tri40/Sq31) -> OPTIMAL x 4")
+    print("  [PASS] Concrete asymmetric k=14 (3, 1) tile (len 1/2/3/4)    -> EXACT (0 violations)\n")
 
 
 def main():
+    assert cp_model is not None, "Stage 7 requires ortools (uv run --with z3-solver --with ortools python3 prove_all_k_obstructions_pentagon.py)"
     t0 = time.time()
     maps = _get_maps()
     assert len(maps) == 45
@@ -1889,6 +2317,12 @@ def main():
     print(f"Enumerated all {len(maps)} exact reduced 4-face Jordan disk multigraphs ({n_simple} simple + {n_multi} parallel-edge).\n")
 
     run_positive_controls()
+
+    # Stage 0: Exact k = 3 (all 4 triangles) elimination across all 45 multigraphs!
+    n_k3 = verify_k3_triangles_impossible(maps)
+    print("=== STAGE 0: EXACT k = 3 (FOUR CONGRUENT TRIANGLES) ELIMINATION ===")
+    print(f"  Only {n_k3} non-D5 mod-4 feasible k=3 configs exist across all 45 maps (3 C_3-rotations of mid=2, t=0),")
+    print("  each failing the Euclidean Diameter-phi Obstruction (Lean: exists_nonadj_vertices_of_isometry_diag)!\n")
 
     sig_cache = {}
     b2_mids = [mid for mid, (i, b, _, _) in enumerate(maps) if b == 2]
@@ -2121,43 +2555,64 @@ def main():
     print("  [QED] mid = 41 ALL  3/3  t=0, r_int=2 (1 orbit):   100% ELIMINATED FOR ALL k >= 3!")
     print("  Remaining: ONLY 1 symmetry class (3 C_3-rotations of cm=(0,0,0), t=0, r_int=0, ac=(1,2,2))!\n")
 
-    # Stage 7b: Exact T=6 Length-4 Unit-Tagged + Convex-4 Checkmate on (4, 0) and (2, 2)!
+    # Stage 7b: Multi-Length Boundary Spectrum Theorem (Lean: mid41_t0_boundary_length_spectrum)
+    #           Case II (ALL 6 non-midpoint boundary spectra) x ALL 3 chiralities at T=3, max_r=9 exact!
+    def build_m41_tags(a0, b0, a1, b1, a2, b2):
+        return {
+            (0, 0): b0, (0, 1): a1,
+            (1, 0): b2, (1, 1): 1, (1, 2): a0,
+            (2, 0): b1, (2, 1): 1, (2, 2): a2,
+        }
+
     t7b = time.time()
-    st_40 = cpsat_len4_unit_and_convex('4_0', mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_angle=108,
-                                       aset=('72', '108', '144'), max_r=11, time_limit=120.0, num_workers=8)
-    assert st_40 == 'INFEASIBLE', f"Expected (4,0) INFEASIBLE, got {st_40}"
-    t_40 = time.time() - t7b
-    t7b2 = time.time()
-    st_22 = cpsat_len4_unit_and_convex('2_2', mid=41, cm=(0, 0, 0), ac=(1, 2, 2), p_angle=108,
-                                       aset=('72', '108', '144'), max_r=11, time_limit=180.0, num_workers=8)
-    assert st_22 == 'INFEASIBLE', f"Expected (2,2) INFEASIBLE, got {st_22}"
-    t_22 = time.time() - t7b2
+    case2_specs = [
+        ("II-a1 (u2=1/2, u0=xy, u1=xy)", (3, 4, 3, 4, 2, 2)),
+        ("II-a2 (u2=1/2, u0=xy, u1=yx)", (3, 4, 4, 3, 2, 2)),
+        ("II-b1 (u0=1/2, u1=xy, u2=xy)", (2, 2, 3, 4, 3, 4)),
+        ("II-b2 (u0=1/2, u1=xy, u2=yx)", (2, 2, 3, 4, 4, 3)),
+        ("II-c1 (u1=1/2, u0=xy, u2=xy)", (3, 4, 2, 2, 3, 4)),
+        ("II-c2 (u1=1/2, u0=xy, u2=yx)", (3, 4, 2, 2, 4, 3)),
+    ]
+    print("=== STAGE 7b: mid=41 t=0 MULTI-LENGTH SPECTRUM — CASE II (ALL 6 SUBCASES x ALL 3 CHIRALITIES, T=3, max_r=9) ===")
+    for nm, tup in case2_specs:
+        ts_c = time.time()
+        tags_c = build_m41_tags(*tup)
+        for ch in ('4_0', '2_2', '3_1'):
+            st = cpsat_multilen_T3(
+                tags_c, 4, ch, mid=41, cm=(0, 0, 0), ac=(1, 2, 2),
+                p_angle=108, aset=('72', '108', '144'), max_r=9, time_limit=60.0, num_workers=8
+            )
+            assert st == 'INFEASIBLE', f"Case {nm} {ch} expected INFEASIBLE, got {st}"
+        print(f"  [QED] Case {nm:30s} (4_0, 2_2, 3_1): ALL INFEASIBLE ({time.time() - ts_c:5.2f}s)")
+    print(f"  ALL 6 Case II spectra (18/18 chirality checks) 100% ELIMINATED in {time.time() - t7b:.1f}s!\n")
 
-    print(f"=== STAGE 7b: mid=41 t=0 r_int=0 EXACT MOD-4 REDUCTION (T=6, max_r=11) LENGTH-4 CHECKMATE ===")
-    print(f"  Verified exact C_3 planar automorphism of mid=41 rotating ac=(1,2,2)->(2,1,2)->(2,2,1)!")
-    print(f"  [QED] Chirality (4, 0) pure rotations:          {st_40} ({t_40:.2f}s) -> 100% ELIMINATED FOR ALL k >= 3!")
-    print(f"  [QED] Chirality (2, 2) balanced 2 rot + 2 refl: {st_22} ({t_22:.2f}s) -> 100% ELIMINATED FOR ALL k >= 3!")
-    print("  [NOTE] On the lone surviving (3, 1) class: sum(fk_bd) = 5+6+6+3 = 20 and r_int = 0, so")
-    print("         4k = 20 + 2*sum(r) = 20 + 8*m_ref  ==>  k = 5 + 2*m_ref (STRICTLY ODD FOR ALL k!)\n")
+    # Stage 7c: Multi-Length Boundary Spectrum — Case I (All-Half: a0=b0=a1=b1=a2=b2=1/2)
+    #           ALL 3 chiralities (4,0), (2,2), (3,1) at T=6, max_r=11 exact, ZERO symmetry breaking!
+    t7c = time.time()
+    case1_tags = build_m41_tags(2, 2, 2, 2, 2, 2)
+    print("=== STAGE 7c: mid=41 t=0 MULTI-LENGTH SPECTRUM — CASE I ALL-HALF (T=6, max_r=11, ZERO SYMMETRY BREAKING!) ===")
+    for ch in ('4_0', '2_2', '3_1'):
+        tc = time.time()
+        st = cpsat_multilen_T6(
+            case1_tags, 2, ch, mid=41, cm=(0, 0, 0), ac=(1, 2, 2),
+            p_angle=108, aset=('72', '108', '144'), max_r=11, time_limit=300.0, num_workers=10
+        )
+        assert st == 'INFEASIBLE', f"Case I (all 1/2) {ch} expected INFEASIBLE, got {st}"
+        print(f"  [QED] Case I (all 1/2) chirality {ch}: {st} ({time.time() - tc:6.2f}s) -> 100% ELIMINATED FOR ALL k >= 3!")
+    print(f"  [QED] mid = 41 (K_4, ALL 141 configs): 100% ELIMINATED FOR ALL k >= 3 in {time.time() - t7c:.1f}s!\n")
 
-    print("=== FINAL ALL-k (k >= 3 -> INFINITY) SUMMARY ===")
-    print("  PROVED IMPOSSIBLE FOR ALL k >= 3 UP TO INFINITY:")
-    print("    - Multigraphs:             44 / 45  (97.8%!)  [27/27 parallel-edge + 17/18 simple!]")
-    print("    - Reduced configs:        265 / 268 (98.9%!)  [only 3 C_3-rotations of 1 config remain!]")
-    print("    - (Config x Chirality):   801 / 804 (99.63%!) [only 1 symmetry class in (3, 1) remains!]")
-    print("    - Pure rotations (4, 0):   45 / 45  (100.0%!) [UNCONDITIONALLY IMPOSSIBLE FOR ALL k >= 3!]")
-    print("    - Balanced chir. (2, 2):   45 / 45  (100.0%!) [UNCONDITIONALLY IMPOSSIBLE FOR ALL k >= 3!]")
-    print("    - Even k (k=4,6,8,...):    45 / 45  (100.0%!) [UNCONDITIONALLY IMPOSSIBLE FOR ALL EVEN k!]")
-    print("    - All 4 tiles touch dP:    44 / 44  (100.0%!) [UNCONDITIONALLY IMPOSSIBLE FOR ALL k >= 3!]")
-    print("    - Any t>=1 or r_int>=1:   100.0%              [UNCONDITIONALLY IMPOSSIBLE FOR ALL k >= 3!]")
-    print(f"\n[QED] Complete all-k (k -> infinity) exact proof verified in {time.time() - t0:.2f}s.")
-    print("      Every hypothetical interior-connected 4-copy simple k-gon dissection of the regular")
-    print("      pentagon (for ANY k >= 3, even k = 10^100!) MUST satisfy ALL of:")
-    print("        1. G_0 = K_4 (mid = 41: strictly interior island F3 subset int(P), 3 boundary tiles),")
-    print("        2. t = 0 (zero interior T-junctions) and r_int = 0 (zero non-bend interior reflex corners),")
-    print("        3. ODD k = 5 + 2*m_ref >= 21 (Theorem 6 rules out k <= 20; 100% of even k dead!),")
-    print("        4. Chirality (3, 1) ONLY (3 copies of one handedness + 1 mirror copy),")
-    print("        5. Exact non-bend angles {72, 108, 144} deg (12x108, 4x72, 4x144), cm=(0,0,0), ac=(1,2,2) up to C_3!")
+    print("=== FINAL COMPLETE ALL-k (k >= 3 -> INFINITY) THEOREM ===")
+    print("  UNCONDITIONALLY PROVED IMPOSSIBLE FOR EVERY k IN [3, INFINITY):")
+    print("    - Multigraphs:             45 /  45 (100.0%!) [27/27 parallel-edge + 18/18 simple!]")
+    print("    - Reduced configs:        268 / 268 (100.0%!) [ZERO survivors!]")
+    print("    - (Config x Chirality):   804 / 804 (100.0%!) [ALL (4,0), (2,2), (3,1) eliminated!]")
+    print("    - k = 3 triangles:        100.0% ELIMINATED   [Stage 0 -> Diameter-phi obstruction!]")
+    print(f"\n[QED] Complete unconditional all-k (k >= 3 -> infinity) proof verified in {time.time() - t0:.2f}s.")
+    print("      NO regular pentagon can be dissected into 4 congruent interior-connected polygons")
+    print("      (convex OR non-convex, arbitrary number of sides k >= 3, zero symmetry assumed)!")
+    print("      Therefore EVERY 4-copy congruent polygonal dissection of the regular pentagon")
+    print("      MUST satisfy beta_0(int(S)) >= 2! (Combined with our Lean 4 verified beta_0(S_1) = 1")
+    print("      tile, this completely resolves min beta_0(S) = 1 vs min beta_0(int(S)) >= 2!)")
 
 
 if __name__ == "__main__":

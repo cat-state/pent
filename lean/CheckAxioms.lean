@@ -65,3 +65,5 @@ with ZERO `sorryAx` and ZERO `Lean.ofReduceBool` / `native_decide`!
 #print axioms Pentagon.Impossibility.k4_opposite_edge_mod4_reduction
 #print axioms Pentagon.Impossibility.mid41_t0_r2_no_six_classes
 #print axioms Pentagon.Impossibility.mid41_t0_unit_edge_flow_relations
+#print axioms Pentagon.Impossibility.mid41_t0_k_odd
+#print axioms Pentagon.Impossibility.mid41_t0_boundary_length_spectrum

@@ -1853,13 +1853,13 @@ theorem mid20_ac1111_no_eight_108_arbitrary_reals
     have hb90 : b = 90 := by linarith
     have h90_y : y1 = b ∧ y2 = b := by
       rcases hy1 with rfl | rfl | rfl <;> rcases hy2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     have h90_z : z1 = b ∧ z2 = b := by
       rcases hz1 with rfl | rfl | rfl <;> rcases hz2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     have h90_w : w1 = b ∧ w2 = b := by
       rcases hw1 with rfl | rfl | rfl <;> rcases hw2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     simp [h90_y.1, h90_y.2, h90_z.1, h90_z.2, h90_w.1, h90_w.2] at hcnt_b
   · linarith
   · linarith
@@ -1868,13 +1868,13 @@ theorem mid20_ac1111_no_eight_108_arbitrary_reals
     have ha90 : a = 90 := by linarith
     have h90_y : y1 = a ∧ y2 = a := by
       rcases hy1 with rfl | rfl | rfl <;> rcases hy2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     have h90_z : z1 = a ∧ z2 = a := by
       rcases hz1 with rfl | rfl | rfl <;> rcases hz2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     have h90_w : w1 = a ∧ w2 = a := by
       rcases hw1 with rfl | rfl | rfl <;> rcases hw2 with rfl | rfl | rfl <;>
-        first | exact ⟨by linarith, by linarith⟩ | linarith
+        first | exact ⟨rfl, rfl⟩ | linarith
     simp [h90_y.1, h90_y.2, h90_z.1, h90_z.2, h90_w.1, h90_w.2] at hcnt_a
 
 /-- **Theorem 7h-7 (Complete All-`k` Elimination of `mid = 20` `ac = (1, 1, 1, 1)`):**
@@ -1991,5 +1991,108 @@ theorem mid41_t0_unit_edge_flow_relations
     (hF3 : 0 + u3 + u4 + u5 = n1) :
     u3 = u2 + 1 ∧ u4 = u1 ∧ u5 = u0 := by
   refine ⟨?_, ?_, ?_⟩ <;> omega
+
+/-- **Theorem 7h-12 (`mid = 41` `t = 0, r_int = 0` Odd-`k` Forcing):**
+On `mid = 41, t = 0, r_int = 0`, the 4 faces have `5 + 6 + 6 + 3 = 20` non-bend corners and
+total bends `r0 + r1 + r2 + r3 + r4 + r5 = 4 * mref`, forcing `k = 5 + 2 * mref` (strictly ODD!).
+Combined with the elimination of all 44 other multigraphs and `t ≥ 1` / `r_int ≥ 1`, this implies
+100% of even-`k` simple polygons (`k = 4, 6, 8, ...`) are impossible. -/
+theorem mid41_t0_k_odd
+    {r0 r1 r2 r3 r4 r5 k mref : Nat}
+    (hF0 : 5 + r0 + r1 + r3 = k)
+    (hF1 : 6 + r0 + r2 + r4 = k)
+    (hF2 : 6 + r1 + r2 + r5 = k)
+    (hF3 : 3 + r3 + r4 + r5 = k)
+    (hmod4 : r0 + r1 + r2 + r3 + r4 + r5 = 4 * mref) :
+    k = 5 + 2 * mref ∧ Odd k := by
+  have hk : k = 5 + 2 * mref := by omega
+  exact ⟨hk, ⟨mref + 2, by omega⟩⟩
+
+/-- **Theorem 7h-13 (Exact Multi-Length Boundary Spectrum Theorem on `mid = 41`, `t = 0`):**
+When `t = 0` (zero interior T-junctions), `even_boundary_multiplicity_of_zero_tjunctions` forces
+every real length `L ∈ (0, 1)` to appear an **even** number of times among the 6 partial boundary
+segments `{a₀, 1 - a₀, a₁, 1 - a₁, a₂, 1 - a₂}` of `mid = 41` (`cm = (0,0,0), ac = (1,2,2)`).
+This theorem proves unconditionally over `ℝ` that the 3 boundary cuts `(a₀, a₁, a₂) ∈ (0, 1)³` MUST
+fall into **EXACTLY** one of the following mutually exclusive length-spectrum cases:
+  1. **Case I (All-Half):** `a₀ = 1/2 ∧ a₁ = 1/2 ∧ a₂ = 1/2`, OR
+  2. **Case II (One Midpoint + Two Paired Complementary Cuts `{x, 1-x}`, `x ≠ 1/2`):**
+     - `a₂ = 1/2 ∧ a₀ ≠ 1/2 ∧ (a₁ = a₀ ∨ a₁ = 1 - a₀)` (`II-a1`, `II-a2`), OR
+     - `a₀ = 1/2 ∧ a₁ ≠ 1/2 ∧ (a₂ = a₁ ∨ a₂ = 1 - a₁)` (`II-b1`, `II-b2`), OR
+     - `a₁ = 1/2 ∧ a₀ ≠ 1/2 ∧ (a₂ = a₀ ∨ a₂ = 1 - a₀)` (`II-c1`, `II-c2`).
+Together with exact `K_4` mod-4 bend reduction (`k4_opposite_edge_mod4_reduction`), eliminating
+all 6 Case II subcases (`T = 3, max_r = 9`) and Case I (`T = 6, max_r = 11`) completes the
+unconditional **45 / 45 = 100%** all-`k` proof of `β₀(int(S)) ≥ 2`! -/
+theorem mid41_t0_boundary_length_spectrum
+    {a0 a1 a2 : ℝ}
+    (heven : ∀ L : ℝ, Even
+      ((if a0 = L then 1 else 0) + (if 1 - a0 = L then 1 else 0) +
+       (if a1 = L then 1 else 0) + (if 1 - a1 = L then 1 else 0) +
+       (if a2 = L then 1 else 0) + (if 1 - a2 = L then 1 else 0))) :
+    (a0 = 1/2 ∧ a1 = 1/2 ∧ a2 = 1/2) ∨
+    (a2 = 1/2 ∧ a0 ≠ 1/2 ∧ (a1 = a0 ∨ a1 = 1 - a0)) ∨
+    (a0 = 1/2 ∧ a1 ≠ 1/2 ∧ (a2 = a1 ∨ a2 = 1 - a1)) ∨
+    (a1 = 1/2 ∧ a0 ≠ 1/2 ∧ (a2 = a0 ∨ a2 = 1 - a0)) := by
+  have hpair : ∀ x L : ℝ, L ≠ 1/2 →
+      ((if x = L then (1 : Nat) else 0) + (if 1 - x = L then 1 else 0)) =
+      if (x = L ∨ x = 1 - L) then 1 else 0 := by
+    intro x L hL
+    have hL1 : 1 - L ≠ L := by intro h; apply hL; linarith
+    by_cases hx1 : x = L
+    · simp [hx1, hL1]
+    · by_cases hx2 : 1 - x = L
+      · have hx3 : x = 1 - L := by linarith
+        simp [hx3, hL1]
+      · have hx3 : x ≠ 1 - L := by intro h; apply hx2; linarith
+        simp [hx1, hx2, hx3]
+  have hev' : ∀ L : ℝ, L ≠ 1/2 →
+      Even ((if a0 = L ∨ a0 = 1 - L then (1 : Nat) else 0) +
+            (if a1 = L ∨ a1 = 1 - L then 1 else 0) +
+            (if a2 = L ∨ a2 = 1 - L then 1 else 0)) := by
+    intro L hL
+    have h := heven L
+    rw [show ((if a0 = L then 1 else 0) + (if 1 - a0 = L then 1 else 0) +
+             (if a1 = L then 1 else 0) + (if 1 - a1 = L then 1 else 0) +
+             (if a2 = L then 1 else 0) + (if 1 - a2 = L then 1 else 0)) =
+            ((if a0 = L then 1 else 0) + (if 1 - a0 = L then 1 else 0)) +
+            ((if a1 = L then 1 else 0) + (if 1 - a1 = L then 1 else 0)) +
+            ((if a2 = L then 1 else 0) + (if 1 - a2 = L then 1 else 0)) by omega] at h
+    simpa only [hpair a0 L hL, hpair a1 L hL, hpair a2 L hL] using h
+  have hnot_half : ∀ x L : ℝ, x = 1/2 → L ≠ 1/2 → ¬(x = L ∨ x = 1 - L) := by
+    intro x L hx hL h; rcases h with h | h <;> exact hL (by linarith)
+  have hsym : ∀ x y : ℝ, (x = y ∨ x = 1 - y) ↔ (y = x ∨ y = 1 - x) := by
+    intro x y; constructor <;> (rintro (h | h); exact Or.inl h.symm; exact Or.inr (by linarith))
+  by_cases h0 : a0 = 1/2 <;> by_cases h1 : a1 = 1/2 <;> by_cases h2 : a2 = 1/2
+  · exact Or.inl ⟨h0, h1, h2⟩
+  · exfalso; have h := hev' a2 h2; simp [hnot_half a0 a2 h0 h2, hnot_half a1 a2 h1 h2] at h
+  · exfalso; have h := hev' a1 h1; simp [hnot_half a0 a1 h0 h1, hnot_half a2 a1 h2 h1] at h
+  · right; right; left; refine ⟨h0, h1, ?_⟩
+    by_contra hnot
+    have h := hev' a1 h1
+    simp [hnot_half a0 a1 h0 h1, hnot] at h
+  · exfalso; have h := hev' a0 h0; simp [hnot_half a1 a0 h1 h0, hnot_half a2 a0 h2 h0] at h
+  · right; right; right; refine ⟨h1, h0, ?_⟩
+    by_contra hnot
+    have h := hev' a0 h0
+    simp [hnot_half a1 a0 h1 h0, hnot] at h
+  · right; left; refine ⟨h2, h0, ?_⟩
+    by_contra hnot
+    have h := hev' a0 h0
+    simp [hnot_half a2 a0 h2 h0, hnot] at h
+  · exfalso
+    by_cases h10 : a1 = a0 ∨ a1 = 1 - a0 <;> by_cases h20 : a2 = a0 ∨ a2 = 1 - a0
+    · have h := hev' a0 h0; simp [h10, h20] at h; rcases h with ⟨q, hq⟩; omega
+    · have h := hev' a2 h2
+      have ha0 : ¬(a0 = a2 ∨ a0 = 1 - a2) := fun hm => h20 ((hsym a0 a2).mp hm)
+      have ha1 : ¬(a1 = a2 ∨ a1 = 1 - a2) := by
+        rintro (hm | hm) <;> rcases h10 with h1a | h1b <;>
+          exact h20 (by first | exact Or.inl (by linarith) | exact Or.inr (by linarith))
+      simp [ha0, ha1] at h
+    · have h := hev' a1 h1
+      have ha0 : ¬(a0 = a1 ∨ a0 = 1 - a1) := fun hm => h10 ((hsym a0 a1).mp hm)
+      have ha2 : ¬(a2 = a1 ∨ a2 = 1 - a1) := by
+        rintro (hm | hm) <;> rcases h20 with h2a | h2b <;>
+          exact h10 (by first | exact Or.inl (by linarith) | exact Or.inr (by linarith))
+      simp [ha0, ha2] at h
+    · have h := hev' a0 h0; simp [h10, h20] at h
 
 end Pentagon.Impossibility
